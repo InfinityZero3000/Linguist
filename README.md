@@ -9,7 +9,7 @@ các script/truy vấn chạy được nằm ở [`scripts/nosql/`](scripts/nosq
 
 - Laravel 13, PHP 8.5
 - Nginx 1.28, Redis 8 (session/cache/queue/bảng xếp hạng)
-- **MongoDB 8** (CSDL chính, replica set), Neo4j 5 (giáo viên và lộ trình), Elasticsearch 8 (quản trị và tìm kiếm từ vựng) — truy vấn mẫu tại [`scripts/nosql/queries/`](scripts/nosql/queries/)
+- **MongoDB 8** (Document — CSDL chính, replica set), **Redis 8** (Key-Value — session/cache/queue/bảng xếp hạng), **Neo4j 5** (Graph — giáo viên và lộ trình), **Apache Cassandra 5** (Column-based / Wide-Column — sự kiện học tập theo phân vùng), **Elasticsearch 8** (Search Engine — quản trị và tìm kiếm từ vựng) — truy vấn mẫu tại [`scripts/nosql/queries/`](scripts/nosql/queries/)
 - Bootstrap 5.3 qua CDN
 - PHPUnit và Laravel Pint
 
@@ -86,6 +86,7 @@ docker compose ps
 | Redis Commander | <http://localhost:8083> | Xem key, ZSET, HyperLogLog |
 | Kibana | <http://localhost:5601> | Xem index/document Elasticsearch và chạy truy vấn trong Dev Tools; local không cần đăng nhập |
 | Neo4j Browser | <http://localhost:7474> | Truy vấn Cypher (user `neo4j`) |
+| Cassandra (`cqlsh`) | `docker compose exec cassandra cqlsh` | Truy vấn CQL trên bảng `english_learning.learning_events_by_user` |
 
 Trong Kibana, mở **Discover** và tạo data view `vocabularies` (chọn không dùng trường thời gian) để xem từ vựng. Tạo thêm data view `english_learning_admin_*` để xem dữ liệu quản trị. **Dev Tools → Console** cho phép chạy truy vấn như `GET vocabularies/_search`. Khi chỉ cần khởi động UI Elasticsearch, chạy `docker compose up -d kibana`.
 
@@ -98,7 +99,8 @@ docker compose exec app php artisan db:seed --class=RoleDemoSeeder  # phân côn
 docker compose exec app php artisan nosql:sync-roles                 # đồ thị giáo viên và báo cáo admin
 docker compose exec app php artisan nosql:sync-graph                 # Mongo -> Neo4j
 docker compose exec app php artisan nosql:index-search --fresh       # Mongo -> Elasticsearch
-docker compose exec app php artisan nosql:status                     # 4 dòng OK/DOWN, thoát mã 1 nếu có CSDL không phản hồi
+docker compose exec app php artisan nosql:sync-cassandra --fresh     # Mongo -> Cassandra (Wide-Column)
+docker compose exec app php artisan nosql:status                     # OK/DOWN cho các CSDL, thoát mã 1 nếu có CSDL không phản hồi
 ```
 
 Các cổng CSDL/GUI chỉ mở trên `127.0.0.1` (không ra mạng LAN) vì Mongo/Redis/Elasticsearch không bật xác thực ở môi trường dev.
@@ -111,6 +113,7 @@ Các cổng CSDL/GUI chỉ mở trên `127.0.0.1` (không ra mạng LAN) vì Mon
 | Elasticsearch | 9200 | `FORWARD_ES_PORT` |
 | Kibana | 5601 | `KIBANA_PORT`; giao diện Elasticsearch |
 | Neo4j HTTP / Bolt | 7474 / 7687 | `FORWARD_NEO4J_*`; user `neo4j`, mật khẩu `secretpass` (`NEO4J_PASSWORD`) |
+| Cassandra CQL | 9042 | `FORWARD_CASSANDRA_PORT`; chạy `docker compose exec cassandra cqlsh` |
 | mongo-express / Redis Commander | 8082 / 8083 | `MONGO_EXPRESS_PORT` / `REDIS_COMMANDER_PORT` |
 
 ### Giao diện Next.js

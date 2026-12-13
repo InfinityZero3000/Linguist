@@ -12,18 +12,21 @@ use App\Models\SupervisionAlert;
 use App\Models\TeacherAssignment;
 use App\Models\User;
 use App\Models\Vocabulary;
+use App\Services\CassandraService;
 use App\Services\DashboardCache;
 use App\Services\LearnerProgressSummary;
 use App\Services\RealtimeNotificationService;
 use App\Services\RoleStores;
 use App\Services\TeacherGraph;
 use App\Support\ApiResponse;
+use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Throwable;
 
 class TeacherController extends Controller
 {
@@ -112,6 +115,63 @@ class TeacherController extends Controller
         $this->assigned($request, $learner);
 
         return ApiResponse::success($this->evidenceData($learner));
+    }
+
+    /** Đọc timeline hoạt động theo tháng từ Cassandra (Partition Key: user_id, event_month), fallback MongoDB. */
+    public function activityTimeline(Request $request, User $learner, CassandraService $cassandra): JsonResponse
+    {
+        abort_if($request->user()->hasRole('super_admin'), 403, 'Use the audited operational evidence endpoint.');
+        $this->assigned($request, $learner);
+
+        $data = $request->validate([
+            'month' => ['nullable', 'date_format:Y-m'],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:200'],
+        ]);
+
+        $month = $data['month'] ?? now('UTC')->format('Y-m');
+        $limit = (int) ($data['limit'] ?? 50);
+
+        if (config('services.nosql.role_stores') && $cassandra->isConfigured()) {
+            try {
+                $rows = $cassandra->recentEventsForUser((int) $learner->id, $month, $limit);
+
+                return ApiResponse::success($rows, meta: [
+                    'source' => 'cassandra',
+                    'month' => $month,
+                    'count' => count($rows),
+                ]);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
+        $start = Carbon::createFromFormat('Y-m', $month, 'UTC')->startOfMonth();
+        $end = $start->copy()->endOfMonth();
+        $events = LearningEvent::query()
+            ->where('user_id', $learner->id)
+            ->whereBetween('occurred_at', [$start, $end])
+            ->latest('occurred_at')
+            ->limit($limit)
+            ->get(['id', 'user_id', 'event_type', 'is_correct', 'hint_level', 'pronunciation_score', 'duration_ms', 'occurred_at']);
+
+        return ApiResponse::success(
+            $events->map(fn (LearningEvent $event) => [
+                'id' => $event->id,
+                'user_id' => $event->user_id,
+                'event_month' => $month,
+                'occurred_at' => $event->occurred_at?->toISOString(),
+                'event_type' => $event->event_type,
+                'is_correct' => $event->is_correct,
+                'hint_level' => $event->hint_level,
+                'pronunciation_score' => $event->pronunciation_score,
+                'duration_ms' => $event->duration_ms,
+            ])->all(),
+            meta: [
+                'source' => 'mongodb',
+                'month' => $month,
+                'count' => $events->count(),
+            ]
+        );
     }
 
     public function operationalEvidence(Request $request, User $learner): JsonResponse

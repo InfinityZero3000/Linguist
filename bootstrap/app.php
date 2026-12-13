@@ -30,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
             ->when(fn () => $nosqlSync() && config('services.nosql.role_stores'));
         $schedule->command('nosql:index-search')->hourly()->withoutOverlapping()->when($nosqlSync);
         $schedule->command('nosql:sync-graph')->hourly()->withoutOverlapping()->when($nosqlSync);
+        $schedule->command('nosql:sync-cassandra')->hourly()->withoutOverlapping()->when($nosqlSync);
     })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(LogContextMiddleware::class);

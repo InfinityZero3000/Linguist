@@ -185,6 +185,7 @@ Route::prefix('api/v1')->group(function (): void {
         Route::get('/teacher/learners/{learner}/notes', [TeacherController::class, 'notes']);
         Route::get('/teacher/learners/{learner}/progress', [TeacherController::class, 'progress']);
         Route::get('/teacher/learners/{learner}/evidence', [TeacherController::class, 'evidence']);
+        Route::get('/teacher/learners/{learner}/activity-timeline', [TeacherController::class, 'activityTimeline']);
         Route::get('/teacher/alerts', [TeacherController::class, 'alerts']);
         Route::get('/teacher/alerts/{alert}', [TeacherController::class, 'alert']);
         Route::post('/teacher/alerts/{alert}/resolve', [TeacherController::class, 'resolve']);

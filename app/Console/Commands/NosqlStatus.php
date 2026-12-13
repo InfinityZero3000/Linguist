@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\CassandraService;
 use App\Services\GraphSyncService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -13,9 +14,9 @@ class NosqlStatus extends Command
 {
     protected $signature = 'nosql:status';
 
-    protected $description = 'Kiểm tra nhanh 4 CSDL (MongoDB, Redis, Elasticsearch, Neo4j); thoát mã 1 nếu có CSDL không phản hồi';
+    protected $description = 'Kiểm tra nhanh các CSDL NoSQL (MongoDB, Redis, Elasticsearch, Neo4j, Cassandra); thoát mã 1 nếu có CSDL không phản hồi';
 
-    public function handle(GraphSyncService $graph): int
+    public function handle(GraphSyncService $graph, CassandraService $cassandra): int
     {
         $checks = [
             'MongoDB' => fn () => DB::connection('mongodb')->ping(),
@@ -24,6 +25,7 @@ class NosqlStatus extends Command
                 ->get(rtrim((string) config('services.elasticsearch.host'), '/').'/_cluster/health')->throw(),
             // lessonPath() nuốt lỗi và trả null khi Neo4j không khả dụng; id 0 không tồn tại nên chỉ là phép thăm dò.
             'Neo4j' => fn () => $graph->lessonPath(0) ?? throw new \RuntimeException('Neo4j unreachable'),
+            'Cassandra' => fn () => $cassandra->ping(),
         ];
 
         $down = 0;

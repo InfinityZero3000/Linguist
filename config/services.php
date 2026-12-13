@@ -81,6 +81,13 @@ return [
         // Khớp mặc định của compose.yaml (${NEO4J_PASSWORD:-secretpass}); thiếu biến thì không im lặng lỗi auth.
         'password' => env('NEO4J_PASSWORD', 'secretpass'),
     ],
+    'cassandra' => [
+        'host' => env('CASSANDRA_HOST', 'cassandra'),
+        'port' => (int) env('CASSANDRA_PORT', 9042),
+        'keyspace' => env('CASSANDRA_KEYSPACE', env('MONGODB_DATABASE', 'english_learning')),
+        'username' => (string) env('CASSANDRA_USERNAME', ''),
+        'password' => (string) env('CASSANDRA_PASSWORD', ''),
+    ],
     'nosql' => [
         'role_stores' => (bool) env('NOSQL_ROLE_STORES', true),
         'space' => env('MONGODB_DATABASE', 'english_learning'),

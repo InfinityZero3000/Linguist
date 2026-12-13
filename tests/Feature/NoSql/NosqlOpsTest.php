@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\NoSql;
 
+use App\Services\CassandraService;
 use App\Services\GraphSyncService;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
@@ -45,12 +46,14 @@ class NosqlOpsTest extends TestCase
         Http::fake(['*' => Http::response(['status' => 'green'])]);
         Redis::shouldReceive('connection')->andReturn(Mockery::mock(['command' => true]));
         $this->mock(GraphSyncService::class, fn (MockInterface $m) => $m->shouldReceive('lessonPath')->with(0)->andReturn(['prerequisites' => [], 'related_vocabulary' => []]));
+        $this->mock(CassandraService::class, fn (MockInterface $m) => $m->shouldReceive('ping')->andReturn(true));
 
         $this->artisan('nosql:status')
             ->expectsOutputToContain('MongoDB        OK')
             ->expectsOutputToContain('Redis          OK')
             ->expectsOutputToContain('Elasticsearch  OK')
             ->expectsOutputToContain('Neo4j          OK')
+            ->expectsOutputToContain('Cassandra      OK')
             ->assertSuccessful();
     }
 
@@ -59,11 +62,13 @@ class NosqlOpsTest extends TestCase
         Http::fake(['*' => Http::response('down', 503)]);
         Redis::shouldReceive('connection')->andThrow(new \RuntimeException('redis down'));
         $this->mock(GraphSyncService::class, fn (MockInterface $m) => $m->shouldReceive('lessonPath')->andReturn(null));
+        $this->mock(CassandraService::class, fn (MockInterface $m) => $m->shouldReceive('ping')->andThrow(new \RuntimeException('cassandra down')));
 
         $this->artisan('nosql:status')
             ->expectsOutputToContain('Redis          DOWN')
             ->expectsOutputToContain('Elasticsearch  DOWN')
             ->expectsOutputToContain('Neo4j          DOWN')
+            ->expectsOutputToContain('Cassandra      DOWN')
             ->assertFailed();
     }
 }

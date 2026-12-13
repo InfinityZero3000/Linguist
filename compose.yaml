@@ -20,6 +20,8 @@ services:
         condition: service_healthy
       neo4j:
         condition: service_healthy
+      cassandra:
+        condition: service_healthy
 
   # Chạy `schedule:run` mỗi phút: supervision:evaluate + đồng bộ Elasticsearch/Neo4j từ MongoDB.
   scheduler:
@@ -45,6 +47,8 @@ services:
       elasticsearch:
         condition: service_healthy
       neo4j:
+        condition: service_healthy
+      cassandra:
         condition: service_healthy
 
   # Xử lý job Redis (vd. RunAdminImport khi admin bấm import) — không có worker thì job nằm im trong queue.
@@ -222,8 +226,34 @@ services:
       timeout: 5s
       retries: 30
 
+  # Cassandra: Column-based Store (lưu sự kiện học tập theo phân vùng user_id + tháng, CQL port 9042)
+  cassandra:
+    image: cassandra:5.0
+    environment:
+      CASSANDRA_CLUSTER_NAME: EnglishLearningCluster
+      CASSANDRA_DC: datacenter1
+      CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+      MAX_HEAP_SIZE: 512M
+      HEAP_NEWSIZE: 128M
+    ports:
+      - "127.0.0.1:${FORWARD_CASSANDRA_PORT:-9042}:9042"
+    volumes:
+      - cassandra-data:/var/lib/cassandra
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1280M
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'DESCRIBE CLUSTER' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      start_period: 45s
+      retries: 20
+
 volumes:
   redis-data:
   mongo-data:
   es-data:
   neo4j-data:
+  cassandra-data:
