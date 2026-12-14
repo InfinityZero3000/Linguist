@@ -632,6 +632,26 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/learners/{learner}/activity-timeline:
+    get:
+      summary: Read monthly activity timeline for an assigned learner
+      operationId: getTeacherLearnerActivityTimeline
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/LearnerId" }
+        - name: month
+          in: query
+          required: false
+          schema: { type: string, pattern: "^\\d{4}-\\d{2}$" }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 200 }
+      responses:
+        "200": { $ref: "#/components/responses/DataResponse" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/alerts:
     get:
       summary: List alerts for assigned learners

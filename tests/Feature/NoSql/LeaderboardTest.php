@@ -5,6 +5,7 @@ namespace Tests\Feature\NoSql;
 use App\Models\LearningEvent;
 use App\Models\User;
 use App\Observers\LearningEventObserver;
+use App\Services\CassandraService;
 use App\Services\LeaderboardService;
 use Illuminate\Support\Facades\Redis;
 use Mockery\MockInterface;
@@ -82,10 +83,13 @@ class LeaderboardTest extends TestCase
 
     public function test_observer_scores_only_correct_answers_and_always_tracks_dau(): void
     {
-        $observer = new LearningEventObserver($this->mock(LeaderboardService::class, function (MockInterface $m): void {
-            $m->shouldReceive('increment')->once()->with(5);
-            $m->shouldReceive('trackActive')->times(3)->with(5);
-        }));
+        $observer = new LearningEventObserver(
+            $this->mock(LeaderboardService::class, function (MockInterface $m): void {
+                $m->shouldReceive('increment')->once()->with(5);
+                $m->shouldReceive('trackActive')->times(3)->with(5);
+            }),
+            app(CassandraService::class),
+        );
 
         $observer->created(new LearningEvent(['user_id' => 5, 'event_type' => 'answer', 'is_correct' => true]));
         $observer->created(new LearningEvent(['user_id' => 5, 'event_type' => 'answer', 'is_correct' => false]));

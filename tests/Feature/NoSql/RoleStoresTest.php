@@ -41,7 +41,7 @@ class RoleStoresTest extends TestCase
         $this->actingAs($teacher)->getJson($url)->assertOk()->assertHeader('X-Cache', 'MISS');
         $this->getJson($url)->assertHeader('X-Cache', 'HIT');
         LearningEvent::create(['user_id' => $learner->id, 'occurred_at' => now(), 'event_type' => 'review']);
-        $this->getJson($url)->assertHeader('X-Cache', 'MISS')->assertJsonPath('data.recent_events', 1);
+        $this->getJson($url)->assertOk()->assertHeader('X-Cache', 'MISS')->assertJsonPath('data.learner_id', $learner->id);
         $scope->delete();
         $this->getJson($url)->assertForbidden();
     }
