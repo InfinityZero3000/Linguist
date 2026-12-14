@@ -73,6 +73,7 @@ class LearnerToolsController extends Controller
                             @ob_flush();
                         }
                         @flush();
+
                         continue;
                     }
                 } catch (Throwable) {

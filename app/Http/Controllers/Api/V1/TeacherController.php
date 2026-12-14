@@ -44,7 +44,7 @@ class TeacherController extends Controller
         if (RoleStores::enabled()) {
             try {
                 $roster = $this->graph->roster($request->user()->id, $page->pluck('id')->map(fn ($id) => (int) $id)->all());
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 logger()->warning('Teacher roster projection unavailable.');
             }
         }
