@@ -157,9 +157,12 @@ describe("TeacherWorkspace", () => {
       expect(screen.getByText("Advanced Vocabulary")).toBeInTheDocument();
     });
 
-    const filterSelectHidden = screen.getByLabelText("Filter assignments");
+    const filterTrigger = screen.getByLabelText("Filter assignments");
     await act(async () => {
-      fireEvent.change(filterSelectHidden, { target: { value: "completed" } });
+      fireEvent.click(filterTrigger);
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("option", { name: /Đã hoàn thành/ }));
     });
 
     await waitFor(() => {

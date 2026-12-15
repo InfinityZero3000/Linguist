@@ -3,9 +3,19 @@
 namespace App\Providers;
 
 use App\Models\Attempt;
+use App\Models\Course;
+use App\Models\CourseCategory;
 use App\Models\LearningEvent;
+use App\Models\Lesson;
+use App\Models\Level;
+use App\Models\Progress;
+use App\Models\Quiz;
+use App\Models\Topic;
 use App\Models\User;
+use App\Models\Vocabulary;
+use App\Models\VocabularyDeck;
 use App\Observers\AttemptObserver;
+use App\Observers\DashboardObserver;
 use App\Observers\LearningEventObserver;
 use App\Policies\LearningPolicy;
 use App\Policies\OperationsPolicy;
@@ -28,6 +38,9 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app['db']->extend('mongodb', fn (array $config, string $name) => new MongoConnection($config + ['name' => $name]));
 
+        foreach ([Course::class, CourseCategory::class, Lesson::class, Level::class, Topic::class, Quiz::class, Vocabulary::class, VocabularyDeck::class, Progress::class, LearningEvent::class] as $model) {
+            $model::observe(DashboardObserver::class);
+        }
         Attempt::observe(AttemptObserver::class);
         LearningEvent::observe(LearningEventObserver::class);
 

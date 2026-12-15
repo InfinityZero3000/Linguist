@@ -1,7 +1,7 @@
 # Website học tiếng Anh
 
 Hệ thống học tiếng Anh gồm Laravel API, learner Next.js và admin Next.js của
-Nhóm 8. Đề tài NoSQL dùng 4 CSDL: MongoDB (chính), Redis, Elasticsearch, Neo4j.
+Nhóm 8. Xem [sơ đồ dữ liệu và hướng dẫn cho nhánh phân vai](docs/role-stores.md).
 Tài liệu đồ án (SRS, báo cáo, PLAN, SCHEMA) lưu cục bộ trong `docs/nosql/`, **không đưa lên Git**;
 các script/truy vấn chạy được nằm ở [`scripts/nosql/`](scripts/nosql/).
 
@@ -9,7 +9,7 @@ các script/truy vấn chạy được nằm ở [`scripts/nosql/`](scripts/nosq
 
 - Laravel 13, PHP 8.5
 - Nginx 1.28, Redis 8 (session/cache/queue/bảng xếp hạng)
-- **MongoDB 8** (CSDL chính, replica set), Neo4j 5 (đồ thị lộ trình), Elasticsearch 8 (tìm kiếm từ vựng) — truy vấn mẫu tại [`scripts/nosql/queries/`](scripts/nosql/queries/)
+- **MongoDB 8** (Document — CSDL chính, replica set), **Redis 8** (Key-Value — session/cache/queue/bảng xếp hạng), **Neo4j 5** (Graph — giáo viên và lộ trình), **Apache Cassandra 5** (Column-based / Wide-Column — sự kiện học tập theo phân vùng), **Elasticsearch 8** (Search Engine — quản trị và tìm kiếm từ vựng) — truy vấn mẫu tại [`scripts/nosql/queries/`](scripts/nosql/queries/)
 - Bootstrap 5.3 qua CDN
 - PHPUnit và Laravel Pint
 
@@ -28,12 +28,7 @@ git clone https://github.com/InfinityZero3000/php-learning-english-web.git
 cd php-learning-english-web
 ```
 
-Nếu đã clone trước đó:
-
-```bash
-git switch main
-git pull --ff-only origin main
-```
+Trong bản cục bộ đã có nhánh, chạy `git switch feat/role-based-nosql`. Nếu dùng máy khác, cần nhận nhánh này từ người giữ mã nguồn.
 
 ### 2. Khởi tạo môi trường
 
@@ -73,7 +68,7 @@ Lệnh `key:generate` tự ghi `APP_KEY` vào `.env`. Mỗi thành viên dùng k
 ```bash
 docker compose up -d
 docker compose exec app php artisan migrate --seed
-docker compose exec app php artisan test
+docker compose exec app php artisan nosql:sync-roles --import-legacy
 ```
 
 Kiểm tra trạng thái container:
@@ -89,16 +84,23 @@ docker compose ps
 |---|---|---|
 | mongo-express | <http://localhost:8082> | Xem/sửa document MongoDB |
 | Redis Commander | <http://localhost:8083> | Xem key, ZSET, HyperLogLog |
+| Kibana | <http://localhost:5601> | Xem index/document Elasticsearch và chạy truy vấn trong Dev Tools; local không cần đăng nhập |
 | Neo4j Browser | <http://localhost:7474> | Truy vấn Cypher (user `neo4j`) |
+| Cassandra (`cqlsh`) | `docker compose exec cassandra cqlsh` | Truy vấn CQL trên bảng `english_learning.learning_events_by_user` |
+
+Trong Kibana, mở **Discover** và tạo data view `vocabularies` (chọn không dùng trường thời gian) để xem từ vựng. Tạo thêm data view `english_learning_admin_*` để xem dữ liệu quản trị. **Dev Tools → Console** cho phép chạy truy vấn như `GET vocabularies/_search`. Khi chỉ cần khởi động UI Elasticsearch, chạy `docker compose up -d kibana`.
 
 Dữ liệu mẫu cho demo (chạy theo thứ tự, lặp lại an toàn):
 
 ```bash
 docker compose exec app php artisan db:seed --class=TestUserSeeder   # learner/teacher/admin/superadmin@example.com, mật khẩu password123
 docker compose exec app php artisan db:seed --class=MongoSeeder      # 5.000 sự kiện học, bảng xếp hạng Redis, catalog
+docker compose exec app php artisan db:seed --class=RoleDemoSeeder  # phân công, bài tập và ghi chú mẫu
+docker compose exec app php artisan nosql:sync-roles                 # đồ thị giáo viên và báo cáo admin
 docker compose exec app php artisan nosql:sync-graph                 # Mongo -> Neo4j
 docker compose exec app php artisan nosql:index-search --fresh       # Mongo -> Elasticsearch
-docker compose exec app php artisan nosql:status                     # 4 dòng OK/DOWN, thoát mã 1 nếu có CSDL không phản hồi
+docker compose exec app php artisan nosql:sync-cassandra --fresh     # Mongo -> Cassandra (Wide-Column)
+docker compose exec app php artisan nosql:status                     # OK/DOWN cho các CSDL, thoát mã 1 nếu có CSDL không phản hồi
 ```
 
 Các cổng CSDL/GUI chỉ mở trên `127.0.0.1` (không ra mạng LAN) vì Mongo/Redis/Elasticsearch không bật xác thực ở môi trường dev.
@@ -109,7 +111,9 @@ Các cổng CSDL/GUI chỉ mở trên `127.0.0.1` (không ra mạng LAN) vì Mon
 | MongoDB | 27017 | `FORWARD_MONGO_PORT` |
 | Redis | 6379 | `FORWARD_REDIS_PORT` |
 | Elasticsearch | 9200 | `FORWARD_ES_PORT` |
+| Kibana | 5601 | `KIBANA_PORT`; giao diện Elasticsearch |
 | Neo4j HTTP / Bolt | 7474 / 7687 | `FORWARD_NEO4J_*`; user `neo4j`, mật khẩu `secretpass` (`NEO4J_PASSWORD`) |
+| Cassandra CQL | 9042 | `FORWARD_CASSANDRA_PORT`; chạy `docker compose exec cassandra cqlsh` |
 | mongo-express / Redis Commander | 8082 / 8083 | `MONGO_EXPRESS_PORT` / `REDIS_COMMANDER_PORT` |
 
 ### Giao diện Next.js
@@ -137,7 +141,7 @@ Bước cuối (`PolyglotLiveE2ETest`) xoá và dựng lại key Redis tuần, �
 Lưu ý khi demo:
 
 - **MongoDB bắt buộc là replica set** (app dùng transaction/`lockForUpdate`); `mongod` standalone sẽ làm hàng trăm test lỗi `Transaction numbers are only allowed on a replica set member`. Test trong container dùng `mongo:27017`; test trên host dùng `MONGODB_URI=mongodb://127.0.0.1:<cổng>/?directConnection=true`.
-- Service `scheduler` chạy `schedule:work` và đồng bộ Elasticsearch + Neo4j từ MongoDB **mỗi 5 phút** (`NOSQL_SYNC_SCHEDULE=true`). Từ vựng/bài học vừa thêm xuất hiện ở tìm kiếm/đồ thị sau tối đa 5 phút; cần ngay thì chạy `nosql:index-search` và `nosql:sync-graph`. Từ vựng đã xoá chỉ biến mất khỏi index khi chạy `nosql:index-search --fresh`.
+- Service `scheduler` chạy `schedule:work` và đồng bộ Elasticsearch + Neo4j từ MongoDB **mỗi giờ** (`NOSQL_SYNC_SCHEDULE=true`; mỗi lần dựng lại toàn bộ nên không chạy dày). Từ vựng/bài học vừa thêm xuất hiện ở tìm kiếm/đồ thị sau tối đa 1 giờ; cần ngay thì chạy `nosql:index-search` và `nosql:sync-graph`. Từ vựng đã xoá chỉ biến mất khỏi index khi chạy `nosql:index-search --fresh`.
 - Service `queue` chạy job Redis (vd. admin bấm import); thiếu nó, job nằm im trong hàng đợi.
 - Production (Fly.io) chỉ có MongoDB Atlas + Redis; Elasticsearch và Neo4j chỉ có ở môi trường dev/demo, khi đó tìm kiếm tự rơi về Mongo và đường đi bài học trả `unavailable`.
 - Backup/restore/import/export: [`scripts/nosql/BACKUP_RESTORE.md`](scripts/nosql/BACKUP_RESTORE.md).
@@ -245,6 +249,7 @@ biết chi tiết từng folder.
 - `docs/nosql/` (chỉ có trên máy, bị `.gitignore`): tài liệu đồ án — PLAN, SCHEMA, SRS, báo cáo.
 - `docs/USER_GUIDE.md`: hướng dẫn learner, teacher, admin và super admin.
 - `docs/architecture.md`: ranh giới hệ thống và luồng dữ liệu.
+- [`docs/erd/`](docs/erd/): ERD logic MongoDB và sơ đồ dữ liệu Redis, Neo4j, Elasticsearch.
 - `docs/DEVELOPMENT_WORKFLOW.md`: branch, push, Pull Request, PHPUnit và CI/CD Fly.io.
 - `postman/`: Postman collection + environment dùng chung cho kiểm thử API thủ công.
 
@@ -266,8 +271,7 @@ Auth/profile, catalog, quiz, progress, FSRS, learning session, teacher,
 admin/super-admin, tích hợp đa mô hình NoSQL (MongoDB, Redis, Neo4j, Elasticsearch)
 và hai giao diện Next.js đã có implementation và test.
 OpenAPI đã đồng bộ với runtime (parity hai chiều được `ApiContractParityTest`
-khoá). Các việc còn lại trước release là mở `apply` sang đủ 6 entity import
-(hiện chỉ `categories`), xác minh LexiLingo với provider thật, smoke test theo
+khoá). Các việc còn lại trước release là smoke test theo
 vai trò trên staging và diễn tập backup/rollback; xem
 [`docs/CURRENT_STATUS.md`](docs/CURRENT_STATUS.md), [`docs/PRODUCTION_ENV.md`](docs/PRODUCTION_ENV.md)
 và [`docs/architecture.md`](docs/architecture.md).

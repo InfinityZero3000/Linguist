@@ -1,0 +1,44 @@
+# Override file for High-Availability (3-node MongoDB Replica Set) demo:
+#   docker compose -f compose.yaml -f compose.ha.yaml up -d
+services:
+  app:
+    environment:
+      MONGODB_URI: "mongodb://mongo:27017,mongo2:27017,mongo3:27017/?replicaSet=rs0"
+
+  scheduler:
+    environment:
+      MONGODB_URI: "mongodb://mongo:27017,mongo2:27017,mongo3:27017/?replicaSet=rs0"
+
+  queue:
+    environment:
+      MONGODB_URI: "mongodb://mongo:27017,mongo2:27017,mongo3:27017/?replicaSet=rs0"
+
+  mongo2:
+    image: mongo:8
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "127.0.0.1:${FORWARD_MONGO2_PORT:-27018}:27017"
+    volumes:
+      - mongo2-data:/data/db
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+
+  mongo3:
+    image: mongo:8
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "127.0.0.1:${FORWARD_MONGO3_PORT:-27019}:27017"
+    volumes:
+      - mongo3-data:/data/db
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+
+volumes:
+  mongo2-data:
+  mongo3-data:

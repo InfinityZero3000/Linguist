@@ -60,7 +60,7 @@ function PageContent() {
         <section className="rounded-3xl p-8 md:p-10 flex flex-col md:flex-row gap-8 items-center justify-between"
           style={{ backgroundColor: '#e8f4ff', border: '2px solid #1cb0f6' }}>
           <div className="space-y-4">
-            <p className="text-xs font-black uppercase tracking-[0.2em]" style={{ color: '#006590' }}>LexiLingo Control Center</p>
+            <p className="text-xs font-black uppercase tracking-[0.2em]" style={{ color: '#006590' }}>Admin Control Center</p>
             <h2 className="text-4xl font-extrabold max-w-xl" style={{ color: '#00405d', letterSpacing: '-0.02em' }}>
               Quản lý nội dung và vận hành học tập.
             </h2>

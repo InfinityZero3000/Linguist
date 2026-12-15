@@ -18,8 +18,7 @@ class BackendReleaseSmokeTest extends TestCase
         $this->seed();
 
         $protectedRoutes = [
-            ['GET', '/api/v1/admin/imports'],
-            ['GET', '/api/v1/admin/imports/runs'],
+            ['GET', '/api/v1/admin/imports/file/runs'],
             ['GET', '/api/v1/admin/users'],
             ['GET', '/api/v1/admin/roles'],
             ['GET', '/api/v1/admin/catalog/courses'],
@@ -55,7 +54,7 @@ class BackendReleaseSmokeTest extends TestCase
         $this->actingAs($learner)->getJson('/api/v1/teacher/learners')->assertForbidden();
         $this->actingAs($learner)->getJson('/api/v1/admin/catalog/courses')->assertForbidden();
         $this->actingAs($learner)->getJson('/api/v1/admin/users')->assertForbidden();
-        $this->actingAs($learner)->getJson('/api/v1/admin/imports')->assertForbidden();
+        $this->actingAs($learner)->getJson('/api/v1/admin/imports/file/runs')->assertForbidden();
         $this->actingAs($learner)->getJson('/api/v1/admin/roles')->assertForbidden();
     }
 
@@ -72,7 +71,7 @@ class BackendReleaseSmokeTest extends TestCase
         // Forbidden for teacher
         $this->actingAs($teacher)->getJson('/api/v1/admin/catalog/courses')->assertForbidden();
         $this->actingAs($teacher)->getJson('/api/v1/admin/users')->assertForbidden();
-        $this->actingAs($teacher)->getJson('/api/v1/admin/imports')->assertForbidden();
+        $this->actingAs($teacher)->getJson('/api/v1/admin/imports/file/runs')->assertForbidden();
         $this->actingAs($teacher)->getJson('/api/v1/admin/roles')->assertForbidden();
         $this->actingAs($teacher)->getJson('/api/v1/admin/operations')->assertForbidden();
     }
@@ -89,12 +88,12 @@ class BackendReleaseSmokeTest extends TestCase
         $this->actingAs($admin)->getJson('/api/v1/admin/catalog/lessons')->assertOk();
         $this->actingAs($admin)->getJson('/api/v1/admin/catalog/quizzes')->assertOk();
         $this->actingAs($admin)->getJson('/api/v1/admin/users')->assertOk();
-        $this->actingAs($admin)->getJson('/api/v1/admin/imports')->assertOk();
+        $this->actingAs($admin)->getJson('/api/v1/admin/imports/file/runs')->assertOk();
 
         // Forbidden for admin (super_admin only actions like apply import, role management, teacher assignment)
-        $run = $this->makeRun($admin, 'categories');
+        $run = $this->makeRun($admin, 'file_catalog');
         $this->actingAs($admin)->withHeader('X-Request-ID', (string) Str::uuid())
-            ->postJson("/api/v1/admin/imports/runs/{$run->id}/apply", [])
+            ->postJson("/api/v1/admin/imports/file/runs/{$run->id}/apply", [])
             ->assertForbidden();
 
         $targetUser = $this->user('learner');
@@ -125,21 +124,20 @@ class BackendReleaseSmokeTest extends TestCase
     {
         $this->seed();
         $admin = $this->user('admin');
-        $existingRun = $this->makeRun($admin, 'categories');
+        $existingRun = $this->makeRun($admin, 'file_catalog');
         $nonExistentRunId = 999999;
 
         // Guest check: always 401 for both existing and non-existent resource
-        $this->getJson("/api/v1/admin/imports/runs/{$existingRun->id}")->assertUnauthorized();
-        $this->getJson("/api/v1/admin/imports/runs/{$nonExistentRunId}")->assertUnauthorized();
+        $this->getJson("/api/v1/admin/imports/file/runs/{$existingRun->id}")->assertUnauthorized();
+        $this->getJson("/api/v1/admin/imports/file/runs/{$nonExistentRunId}")->assertUnauthorized();
 
         // Unauthorized user check (Learner): receives 403 on protected admin endpoints
         $learner = $this->user('learner');
-        $this->actingAs($learner)->getJson('/api/v1/admin/imports')->assertForbidden();
-        $this->actingAs($learner)->getJson('/api/v1/admin/imports/runs')->assertForbidden();
+        $this->actingAs($learner)->getJson('/api/v1/admin/imports/file/runs')->assertForbidden();
 
         // Authorized user check (Admin): 200 for existing, 404 with standard envelope for non-existent
-        $this->actingAs($admin)->getJson("/api/v1/admin/imports/runs/{$existingRun->id}")->assertOk();
-        $this->actingAs($admin)->getJson("/api/v1/admin/imports/runs/{$nonExistentRunId}")
+        $this->actingAs($admin)->getJson("/api/v1/admin/imports/file/runs/{$existingRun->id}")->assertOk();
+        $this->actingAs($admin)->getJson("/api/v1/admin/imports/file/runs/{$nonExistentRunId}")
             ->assertNotFound()
             ->assertJsonPath('code', 'NOT_FOUND');
     }
@@ -172,15 +170,13 @@ class BackendReleaseSmokeTest extends TestCase
         $teacher = $this->user('teacher');
 
         // Admin and Super Admin can access import checkpoints & runs
-        $this->actingAs($admin)->getJson('/api/v1/admin/imports')->assertOk();
-        $this->actingAs($admin)->getJson('/api/v1/admin/imports/runs')->assertOk();
+        $this->actingAs($admin)->getJson('/api/v1/admin/imports/file/runs')->assertOk();
 
-        $this->actingAs($superAdmin)->getJson('/api/v1/admin/imports')->assertOk();
-        $this->actingAs($superAdmin)->getJson('/api/v1/admin/imports/runs')->assertOk();
+        $this->actingAs($superAdmin)->getJson('/api/v1/admin/imports/file/runs')->assertOk();
 
         // Learner and Teacher cannot access admin imports
-        $this->actingAs($learner)->getJson('/api/v1/admin/imports')->assertForbidden();
-        $this->actingAs($teacher)->getJson('/api/v1/admin/imports')->assertForbidden();
+        $this->actingAs($learner)->getJson('/api/v1/admin/imports/file/runs')->assertForbidden();
+        $this->actingAs($teacher)->getJson('/api/v1/admin/imports/file/runs')->assertForbidden();
 
         // Learner can access learner imports endpoint
         $this->actingAs($learner)->getJson('/api/v1/learner-imports')->assertOk();
@@ -254,7 +250,7 @@ class BackendReleaseSmokeTest extends TestCase
         config([
             'features.ai' => false,
             'features.voice' => false,
-            'features.lexilingo_import_apply' => false,
+            'features.file_catalog_import' => false,
         ]);
 
         // Authenticated learner calling AI translate when feature is off gets 503
@@ -265,15 +261,15 @@ class BackendReleaseSmokeTest extends TestCase
 
         // Authorization check takes precedence over feature-off check for apply:
         // Admin gets 403 (authorization failed) rather than 503 (feature off) so feature flag is not leaked
-        $run = $this->makeRun($admin, 'categories');
+        $run = $this->makeRun($admin, 'file_catalog');
 
         $this->actingAs($admin)->withHeader('X-Request-ID', (string) Str::uuid())
-            ->postJson("/api/v1/admin/imports/runs/{$run->id}/apply", [])
+            ->postJson("/api/v1/admin/imports/file/runs/{$run->id}/apply", [])
             ->assertForbidden();
 
         // Super Admin (authorized role) gets 503 Service Unavailable when feature is off
         $this->actingAs($superAdmin)->withHeader('X-Request-ID', (string) Str::uuid())
-            ->postJson("/api/v1/admin/imports/runs/{$run->id}/apply", [])
+            ->postJson("/api/v1/admin/imports/file/runs/{$run->id}/apply", [])
             ->assertStatus(503);
     }
 

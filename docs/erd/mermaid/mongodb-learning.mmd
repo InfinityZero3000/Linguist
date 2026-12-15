@@ -1,0 +1,174 @@
+erDiagram
+    roles {
+        int _id PK
+        value name
+        value slug
+    }
+    users {
+        int _id PK
+        int role_id
+        value google_id
+        value name
+        value email
+        value auth_provider
+        value password
+    }
+    enrollments {
+        int _id PK
+        int user_id
+        int course_id
+        value status
+        date enrolled_at
+        date completed_at
+    }
+    learning_sessions {
+        int _id PK
+        int enrollment_id
+        int user_id
+        int course_id
+        int lesson_id
+        value status
+        date started_at
+        date completed_at
+        value summary
+    }
+    progress {
+        int _id PK
+        int user_id
+        int lesson_id
+        value status
+        int best_score
+        date started_at
+        date vocabulary_completed_at
+        date quiz_completed_at
+        date completed_at
+    }
+    attempts {
+        int _id PK
+        int user_id
+        int quiz_id
+        int active_quiz_id
+        float score
+        value status
+        value correct_answers
+        value total_questions
+        date started_at
+        date completed_at
+    }
+    attempt_answers {
+        int _id PK
+        int attempt_id
+        int question_id
+        int answer_id
+        value answer_content_snapshot
+        bool is_correct
+        value explanation_snapshot
+    }
+    bookmarks {
+        int _id PK
+        int user_id
+        int vocabulary_id
+        int lesson_id
+        value bookmark_type
+    }
+    user_vocabularies {
+        int _id PK
+        int user_id
+        int vocabulary_id
+        date due_at
+        value state
+        float stability
+        float difficulty
+        value scheduled_days
+        value elapsed_days
+        value repetitions
+    }
+    vocabulary_reviews {
+        int _id PK
+        int user_vocabulary_id
+        value request_id
+        value rating
+        value response_time_ms
+        value stability
+        value difficulty
+        value scheduled_days
+        value elapsed_days
+        date reviewed_at
+    }
+    vocabulary_quiz_sessions {
+        int _id PK
+        int user_id
+        value quiz_type
+        value word_ids
+        value answers
+        value correct_count
+        value incorrect_count
+        value status
+        date completed_at
+    }
+    learning_events {
+        int _id PK
+        int learning_session_id
+        int user_id
+        int attempt_id
+        int vocabulary_review_id
+        value request_id
+        value event_type
+        value response
+        bool is_correct
+        value hint_level
+        float pronunciation_score
+        value duration_ms
+        date occurred_at
+    }
+    learning_assistance_results {
+        int _id PK
+        int learning_event_id
+        value request_id
+        value source
+        value status
+        value schema_version
+        value diagnosis
+        value feedback
+        value hints
+        value degraded_reason
+    }
+    media_listening_sessions {
+        int _id PK
+        int user_id
+        value external_id
+        value source
+        value title
+        value channel
+        value thumbnail_url
+        value position_seconds
+        value duration_seconds
+        value watched_percentage
+    }
+    roles o|..o{ users : "role_id"
+    users o|..o{ enrollments : "user_id"
+    courses o|..o{ enrollments : "course_id"
+    enrollments o|..o{ learning_sessions : "enrollment_id"
+    users o|..o{ learning_sessions : "user_id"
+    courses o|..o{ learning_sessions : "course_id"
+    lessons o|..o{ learning_sessions : "lesson_id"
+    users o|..o{ progress : "user_id"
+    lessons o|..o{ progress : "lesson_id"
+    users o|..o{ attempts : "user_id"
+    quizzes o|..o{ attempts : "quiz_id"
+    attempts o|..o{ attempt_answers : "attempt_id"
+    questions o|..o{ attempt_answers : "question_id"
+    answers o|..o{ attempt_answers : "answer_id"
+    users o|..o{ bookmarks : "user_id"
+    vocabularies o|..o{ bookmarks : "vocabulary_id"
+    lessons o|..o{ bookmarks : "lesson_id"
+    users o|..o{ user_vocabularies : "user_id"
+    vocabularies o|..o{ user_vocabularies : "vocabulary_id"
+    user_vocabularies o|..o{ vocabulary_reviews : "user_vocabulary_id"
+    users o|..o{ vocabulary_quiz_sessions : "user_id"
+    learning_sessions o|..o{ learning_events : "learning_session_id"
+    users o|..o{ learning_events : "user_id"
+    attempts o|..o{ learning_events : "attempt_id"
+    vocabulary_reviews o|..o{ learning_events : "vocabulary_review_id"
+    learning_events o|..o{ learning_assistance_results : "learning_event_id"
+    users o|..o{ media_listening_sessions : "user_id"

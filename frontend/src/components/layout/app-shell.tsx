@@ -25,7 +25,7 @@ const nav = [
   { href: "/assignments", label: "Assignments", icon: navigationIcons.quiz },
   { href: "/flashcards", label: "Flashcards", icon: navigationIcons.flashcards },
   { href: "/quiz", label: "Quiz", icon: navigationIcons.quiz },
-  { href: "/import", label: "Import", icon: navigationIcons.words, featureKey: "lexilingo_import" },
+  { href: "/import", label: "Import", icon: navigationIcons.words },
   { href: "/vocabulary", label: "Words", icon: navigationIcons.words },
   { href: "/progress", label: "Progress", icon: navigationIcons.progress },
 ];

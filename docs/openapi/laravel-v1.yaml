@@ -593,6 +593,19 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/learners/{learner}/notes:
+    get:
+      summary: Read the signed-in teacher’s notes for an assigned learner
+      operationId: getTeacherLearnerNotes
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/LearnerId" }
+      responses:
+        "200": { $ref: "#/components/responses/DataResponse" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { description: Neo4j unavailable }
   /api/v1/teacher/learners/{learner}/progress:
     get:
       summary: Read progress for an assigned learner
@@ -614,6 +627,26 @@ paths:
         - { $ref: "#/components/parameters/LearnerId" }
         - { $ref: "#/components/parameters/Page" }
         - { $ref: "#/components/parameters/PerPage" }
+      responses:
+        "200": { $ref: "#/components/responses/DataResponse" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/learners/{learner}/activity-timeline:
+    get:
+      summary: Read monthly activity timeline for an assigned learner
+      operationId: getTeacherLearnerActivityTimeline
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/LearnerId" }
+        - name: month
+          in: query
+          required: false
+          schema: { type: string, pattern: "^\\d{4}-\\d{2}$" }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 200 }
       responses:
         "200": { $ref: "#/components/responses/DataResponse" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
@@ -899,6 +932,40 @@ paths:
         "200": { $ref: "#/components/responses/CollectionResponse" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/admin/operations/backups:
+    get:
+      summary: List MongoDB backups
+      operationId: listOperationsBackups
+      security: [{ session: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/DataResponse" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Create a MongoDB backup snapshot
+      operationId: createOperationsBackup
+      security: [{ session: [], csrf: [] }]
+      responses:
+        "201": { $ref: "#/components/responses/DataResponse" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "419": { $ref: "#/components/responses/CsrfError" }
+  /api/v1/admin/operations/backups/{backupId}/restore:
+    post:
+      summary: Restore a MongoDB backup snapshot
+      operationId: restoreOperationsBackup
+      security: [{ session: [], csrf: [] }]
+      parameters:
+        - name: backupId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { $ref: "#/components/responses/DataResponse" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "419": { $ref: "#/components/responses/CsrfError" }
+        "428": { $ref: "#/components/responses/DataResponse" }
   /api/v1/admin/roles:
     get:
       summary: List fixed roles and account counts
@@ -1129,20 +1196,6 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/DataResponse" }
         "404": { $ref: "#/components/responses/NotFound" }
-  /api/v1/content/news:
-    get:
-      summary: Read content news
-      operationId: contentNews
-      security: []
-      responses:
-        "200": { $ref: "#/components/responses/DataResponse" }
-  /api/v1/content/youtube:
-    get:
-      summary: Read content youtube
-      operationId: contentYoutube
-      security: []
-      responses:
-        "200": { $ref: "#/components/responses/DataResponse" }
   /api/v1/auth/oauth/{provider}:
     get:
       summary: Read auth oauth provider
@@ -1924,6 +1977,15 @@ paths:
       security: [{ session: [] }]
       responses:
         "200": { $ref: "#/components/responses/DataResponse" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/notifications/stream:
+    get:
+      summary: Stream realtime learner notifications via Server-Sent Events
+      operationId: notificationsStream
+      security: [{ session: [] }]
+      responses:
+        "200": { description: Server-Sent Events stream }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/notifications/read-all:
@@ -2900,118 +2962,6 @@ paths:
               schema: { type: string }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
-  /api/v1/admin/imports:
-    get:
-      summary: Read admin imports
-      operationId: adminImports
-      security: [{ session: [] }]
-      responses:
-        "200": { $ref: "#/components/responses/DataResponse" }
-        "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-    post:
-      summary: Create admin imports
-      operationId: createAdminImports
-      security: [{ session: [], csrf: [] }]
-      responses:
-        "200": { $ref: "#/components/responses/DataResponse" }
-        "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "419": { $ref: "#/components/responses/CsrfError" }
-        "422": { $ref: "#/components/responses/ValidationError" }
-  /api/v1/admin/imports/runs:
-    get:
-      summary: Read admin imports runs
-      operationId: adminImportsRuns
-      security: [{ session: [] }]
-      responses:
-        "200": { $ref: "#/components/responses/DataResponse" }
-        "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-  /api/v1/admin/imports/reset:
-    post:
-      summary: Create admin imports reset
-      operationId: createAdminImportsReset
-      security: [{ session: [], csrf: [] }]
-      responses:
-        "200": { $ref: "#/components/responses/DataResponse" }
-        "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "419": { $ref: "#/components/responses/CsrfError" }
-        "422": { $ref: "#/components/responses/ValidationError" }
-  /api/v1/admin/imports/runs/{adminImportRun}:
-    get:
-      summary: Read admin imports runs adminImportRun
-      operationId: adminImportsRuns2
-      security: [{ session: [] }]
-      parameters:
-        - { $ref: "#/components/parameters/ImportRunId" }
-      responses:
-        "200": { $ref: "#/components/responses/DataResponse" }
-        "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-  /api/v1/admin/imports/runs/{adminImportRun}/items:
-    get:
-      summary: Read admin imports runs adminImportRun items
-      operationId: adminImportsRunsItems
-      security: [{ session: [] }]
-      parameters:
-        - { $ref: "#/components/parameters/ImportRunId" }
-      responses:
-        "200": { $ref: "#/components/responses/DataResponse" }
-        "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-  /api/v1/admin/imports/runs/{adminImportRun}/apply:
-    post:
-      summary: Apply an approved import run to the catalog
-      description: >-
-        The only destructive import operation. Super Admin only, gated by
-        `features.lexilingo_import_apply` (default off) and a Google re-auth bound to
-        this session and subject. Currently supports `categories` runs only; any other
-        entity is rejected with `422`.
-
-        Each staged item is written in its own transaction: the target row is locked and
-        its `catalog_revision` plus `source_fingerprint` compared against the values
-        captured at staging. A row that moved on is marked `stale` and left untouched
-        rather than overwritten, so the response reports per-item outcomes instead of
-        failing the whole run. Only items with status `staged` are ever written, which
-        makes replaying the same call a no-op.
-      operationId: createAdminImportsRunsApply
-      security: [{ session: [], csrf: [] }]
-      parameters:
-        - { $ref: "#/components/parameters/ImportRunId" }
-        - { $ref: "#/components/parameters/RequestId" }
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/ImportApplyRequest" }
-      responses:
-        "200":
-          description: Per-item outcome of the apply
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data]
-                properties:
-                  data:
-                    type: object
-                    required: [applied, stale, failed]
-                    properties:
-                      applied: { type: array, items: { type: integer } }
-                      stale: { type: array, items: { type: integer }, description: Target row changed since staging; left untouched. }
-                      failed: { type: array, items: { type: integer } }
-        "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/Conflict" }
-        "419": { $ref: "#/components/responses/CsrfError" }
-        "422": { $ref: "#/components/responses/ValidationError" }
-        "428": { $ref: "#/components/responses/RecentGoogleAuthRequired" }
-        "503": { $ref: "#/components/responses/FeatureDisabled" }
   /api/v1/admin/imports/file:
     post:
       summary: Upload a course/unit/lesson/vocabulary file for staged review
@@ -3021,10 +2971,8 @@ paths:
         `/api/v1/admin/imports/file/template`). Parses and groups rows into
         a course/unit/lesson/vocabulary tree and stages one StagedItem per
         course for review; nothing is written to the catalog yet. Gated by
-        `features.file_catalog_import`. Fully separate from
-        `/api/v1/admin/imports*`: those runs are LexiLingo checkpoint/cursor
-        re-syncs, this is a one-shot upload that only ever creates new
-        records, scoped by `entity = 'file_catalog'`.
+        `features.file_catalog_import`. A one-shot upload that only ever
+        creates new records, scoped by `entity = 'file_catalog'`.
       operationId: createAdminImportsFile
       security: [{ session: [], csrf: [] }]
       parameters:
@@ -3143,15 +3091,6 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "503": { $ref: "#/components/responses/FeatureDisabled" }
-  /api/v1/admin/content-feed:
-    get:
-      summary: Read admin content feed
-      operationId: adminContentFeed
-      security: [{ session: [] }]
-      responses:
-        "200": { $ref: "#/components/responses/DataResponse" }
-        "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/admin/notifications:
     get:
       summary: Read admin notifications

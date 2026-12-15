@@ -1,0 +1,20 @@
+erDiagram
+    users o|..o{ learner_notification_reads : user_id
+    users o|..o{ admin_notification_reads : user_id
+    supervision_alerts o|..o{ admin_notification_reads : supervision_alert_id
+    learner_notification_reads {
+        int _id PK
+        int user_id
+        string notification_key
+        date read_at
+    }
+    admin_notification_reads {
+        int _id PK
+        int user_id
+        int supervision_alert_id
+        date read_at
+    }
+    counters {
+        string _id PK "Ten collection"
+        int seq
+    }

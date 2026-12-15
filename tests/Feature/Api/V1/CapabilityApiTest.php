@@ -18,7 +18,6 @@ class CapabilityApiTest extends TestCase
             ->assertJsonStructure([
                 'data' => [
                     'capabilities' => [
-                        'lexilingo_import' => ['status', 'enabled'],
                         'ai' => ['status', 'enabled'],
                         'voice' => ['status', 'enabled'],
                         'youtube_listening' => ['status', 'enabled'],

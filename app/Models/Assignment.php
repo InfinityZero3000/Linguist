@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -12,9 +13,24 @@ class Assignment extends MongoDocument
         'vocabulary_id', 'status', 'instructions', 'due_at', 'completed_at',
     ];
 
+    /**
+     * `status` stays the raw state machine value (pending/in_progress/completed/cancelled)
+     * so query filters and LearningSessionService transitions keep working unchanged.
+     * `effective_status` is the outcome teachers see, deriving "overdue" without a cron job.
+     */
+    protected $appends = ['effective_status'];
+
     protected function casts(): array
     {
         return ['due_at' => 'datetime', 'completed_at' => 'datetime'];
+    }
+
+    protected function effectiveStatus(): Attribute
+    {
+        return Attribute::get(fn (): string => in_array($this->status, ['pending', 'in_progress'], true)
+            && $this->due_at !== null && $this->due_at->isPast()
+            ? 'overdue'
+            : $this->status);
     }
 
     public function alert(): BelongsTo

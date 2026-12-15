@@ -43,12 +43,10 @@ class MongoIndexes
         'lesson_prerequisites' => [['lesson_id', 'prerequisite_lesson_id']],
         'vocabulary_deck_vocabulary' => [['vocabulary_deck_id', 'vocabulary_id']],
         'admin_import_runs' => ['request_id'],
-        'admin_import_locks' => ['entity'],
         'admin_notification_reads' => [['user_id', 'supervision_alert_id']],
         'attempts' => [['user_id', 'active_quiz_id']],
         'attempt_answers' => [['attempt_id', 'question_id']],
         'learner_notification_reads' => [['user_id', 'notification_key']],
-        'lexilingo_import_checkpoints' => ['entity'],
         'learning_events' => ['request_id'],
         'learning_assistance_results' => ['request_id'],
         'operations_audits' => ['request_id'],
@@ -72,6 +70,8 @@ class MongoIndexes
         'vocabulary_reviews' => [['user_vocabulary_id' => 1, 'reviewed_at' => -1]],
         'user_vocabularies' => [['user_id' => 1, 'due_at' => 1]],
         'supervision_alerts' => [['learner_id' => 1, 'state' => 1]],
+        'teacher_assignments' => [['learner_id' => 1]],
+        'assignments' => [['teacher_id' => 1, 'learner_id' => 1], ['learner_id' => 1, 'status' => 1]],
         'sessions' => [['user_id' => 1], ['last_activity' => 1]],
     ];
 

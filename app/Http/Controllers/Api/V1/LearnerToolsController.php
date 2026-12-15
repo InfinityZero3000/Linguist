@@ -6,19 +6,24 @@ use App\Http\Controllers\Controller;
 use App\Models\MongoDocument;
 use App\Models\UserVocabulary;
 use App\Models\Vocabulary;
+use App\Services\RealtimeNotificationService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Validator;
 use MongoDB\BSON\Regex;
 use MongoDB\BSON\UTCDateTime;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class LearnerToolsController extends Controller
 {
-    public function notifications(Request $request): JsonResponse
+    public function notifications(Request $request, RealtimeNotificationService $realtime): JsonResponse
     {
-        $due = UserVocabulary::query()->where('user_id', $request->user()->id)
+        $userId = $request->user()->id;
+        $due = UserVocabulary::query()->where('user_id', $userId)
             ->where(fn ($query) => $query->whereNull('due_at')->orWhere('due_at', '<=', now('UTC')))->count();
         $key = 'fsrs-due:'.now('UTC')->toDateString();
         $items = $due > 0 ? [[
@@ -26,25 +31,91 @@ class LearnerToolsController extends Controller
             'message' => "Bạn có {$due} từ cần ôn hôm nay.", 'type' => 'DAILY_DUE_REMINDER',
             'deepLink' => '/flashcards', 'createdAt' => now('UTC')->startOfDay()->toISOString(),
         ]] : [];
-        $read = DB::table('learner_notification_reads')->where('user_id', $request->user()->id)
+        $read = DB::table('learner_notification_reads')->where('user_id', $userId)
             ->pluck('notification_key')->all();
 
-        return ApiResponse::success(collect($items)->map(fn (array $item) => [
+        $daily = collect($items)->map(fn (array $item) => [
             ...$item, 'isRead' => in_array($item['id'], $read, true),
-        ])->values());
+        ]);
+
+        $pushed = collect($realtime->listForUser($userId));
+
+        return ApiResponse::success($pushed->merge($daily)->values());
     }
 
-    public function readNotification(Request $request, string $key): JsonResponse
+    /**
+     * Server-Sent Events stream backed by Redis list/pub-sub for instant learner notifications.
+     */
+    public function notificationsStream(Request $request): StreamedResponse
     {
-        abort_unless($key === 'fsrs-due:'.now('UTC')->toDateString(), 404);
-        $this->markRead($request->user()->id, $key);
+        $userId = $request->user()->id;
+        $streamKey = RealtimeNotificationService::streamKey($userId);
+
+        return response()->stream(function () use ($streamKey): void {
+            @ini_set('output_buffering', 'off');
+            @ini_set('zlib.output_compression', '0');
+
+            $started = time();
+            $lastPing = 0;
+
+            echo "event: connected\ndata: {\"status\":\"ok\"}\n\n";
+            if (ob_get_level() > 0) {
+                @ob_flush();
+            }
+            @flush();
+
+            while (! connection_aborted() && (time() - $started) < 24) {
+                try {
+                    $result = Redis::blpop([$streamKey], 2);
+                    if (is_array($result) && isset($result[1]) && is_string($result[1])) {
+                        echo "event: notification\ndata: {$result[1]}\n\n";
+                        if (ob_get_level() > 0) {
+                            @ob_flush();
+                        }
+                        @flush();
+
+                        continue;
+                    }
+                } catch (Throwable) {
+                    sleep(2);
+                }
+
+                if ((time() - $lastPing) >= 10) {
+                    $lastPing = time();
+                    echo ": ping\n\n";
+                    if (ob_get_level() > 0) {
+                        @ob_flush();
+                    }
+                    @flush();
+                }
+            }
+        }, 200, [
+            'Content-Type' => 'text/event-stream',
+            'Cache-Control' => 'no-cache, no-store, must-revalidate',
+            'Connection' => 'keep-alive',
+            'X-Accel-Buffering' => 'no',
+        ]);
+    }
+
+    public function readNotification(Request $request, string $key, RealtimeNotificationService $realtime): JsonResponse
+    {
+        $userId = $request->user()->id;
+        if ($key === 'fsrs-due:'.now('UTC')->toDateString()) {
+            $this->markRead($userId, $key);
+
+            return ApiResponse::success(['notification_key' => $key, 'read' => true]);
+        }
+
+        abort_unless($realtime->markRead($userId, $key), 404);
 
         return ApiResponse::success(['notification_key' => $key, 'read' => true]);
     }
 
-    public function readAllNotifications(Request $request): JsonResponse
+    public function readAllNotifications(Request $request, RealtimeNotificationService $realtime): JsonResponse
     {
-        $this->markRead($request->user()->id, 'fsrs-due:'.now('UTC')->toDateString());
+        $userId = $request->user()->id;
+        $this->markRead($userId, 'fsrs-due:'.now('UTC')->toDateString());
+        $realtime->markAllRead($userId);
 
         return ApiResponse::success(['read' => true]);
     }

@@ -23,8 +23,10 @@
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
+        <env name="NOSQL_ROLE_STORES" value="false" force="true"/>
         <env name="CACHE_STORE" value="array"/>
         <env name="DB_CONNECTION" value="mongodb"/>
+        <env name="GROQ_API_KEY" value="" force="true"/>
         <!-- Mongo của docker compose (replica set rs0, cổng 27017 mở ra host): directConnection để driver không đi tìm host "mongo" -->
         <env name="MONGODB_URI" value="mongodb://127.0.0.1:27017/?directConnection=true&amp;w=1&amp;journal=false"/>
         <env name="MONGODB_DATABASE" value="english_learning_test" force="true"/>

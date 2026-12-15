@@ -32,6 +32,9 @@ class AnonymizeAccount
 
             $id = $lockedUser->id;
             $email = $lockedUser->email;
+            RoleStores::queueErasure($id);
+            DB::table('admin_preferences')->where('user_id', $id)->delete();
+            DB::table('admin_notification_reads')->where('user_id', $id)->delete();
 
             DB::table('intervention_notes')->where('learner_id', $id)->orWhere('teacher_id', $id)->delete();
             DB::table('assignments')->where('learner_id', $id)->orWhere('teacher_id', $id)->delete();

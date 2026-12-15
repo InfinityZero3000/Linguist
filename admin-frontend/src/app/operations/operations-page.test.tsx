@@ -18,6 +18,7 @@ function stub() {
   vi.spyOn(operations, 'quota').mockResolvedValue(quota);
   vi.spyOn(operations, 'rules').mockResolvedValue([rule]);
   vi.spyOn(operations, 'audits').mockResolvedValue({ data: [], meta: { page: 1, per_page: 20, total: 0, last_page: 1 } });
+  vi.spyOn(operations, 'backups').mockResolvedValue([]);
 }
 
 describe('operations control room', () => {
@@ -67,5 +68,15 @@ describe('operations control room', () => {
     await waitFor(() => expect(screen.getAllByRole('status').at(-1)).toHaveTextContent('This action is unauthorized.'));
     expect(assign).not.toHaveBeenCalled();
     expect(document.body.textContent).not.toMatch(/password|api key|partner/i);
+  });
+
+  it('creates a MongoDB backup from the operations UI', async () => {
+    const created = { id: '20261212-235000', database: 'english_learning', created_at: '2026-12-12T16:50:00Z', total_documents: 42, total_bytes: 2048, collections: 5 };
+    const createSpy = vi.spyOn(operations, 'createBackup').mockResolvedValue(created);
+    render(<OperationsPage />);
+    const btn = await screen.findByRole('button', { name: 'Tạo Backup ngay' });
+    fireEvent.click(btn);
+    await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText(/Đã tạo backup 20261212-235000/)).toBeInTheDocument();
   });
 });

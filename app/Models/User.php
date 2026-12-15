@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\CascadesDeletes;
+use App\Services\RoleStores;
 use Database\Factories\UserFactory;
 use Illuminate\Auth\Authenticatable;
 use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
@@ -26,6 +27,11 @@ class User extends MongoDocument implements AuthenticatableContract, Authorizabl
 {
     /** @use HasFactory<UserFactory> */
     use Authenticatable, Authorizable, CanResetPassword, CascadesDeletes, HasFactory, MustVerifyEmailTrait, Notifiable;
+
+    protected static function booted(): void
+    {
+        static::deleted(fn (User $user) => RoleStores::queueErasure($user->id));
+    }
 
     public function role(): BelongsTo
     {

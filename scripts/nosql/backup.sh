@@ -27,7 +27,7 @@ if [ "${WITH_NEO4J:-0}" = "1" ]; then
   $DC run --rm --no-deps -T -v "$PWD/$OUT:/backup" --entrypoint neo4j-admin neo4j database dump neo4j --to-path=/backup
   $DC start neo4j
 fi
-# Elasticsearch/Neo4j graph dựng lại được từ nguồn: php artisan nosql:index-search --fresh ; nosql:sync-graph
+echo 'Cần sao lưu riêng Elasticsearch (preferences, reads) và Neo4j (ghi chú) nếu chưa dump.' >&2
 
 ( cd "$OUT" && shasum -a 256 * > SHA256SUMS )
 echo "Backup xong: $OUT"; ls -lh "$OUT"

@@ -102,7 +102,7 @@ export function VocabularyPage() {
   return <div className="space-y-6">
     <header className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
       <div>
-        <p className="font-bold uppercase tracking-wider text-primary">LexiLingo catalog</p>
+        <p className="font-bold uppercase tracking-wider text-primary">Vocabulary catalog</p>
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="font-display text-3xl font-bold">Từ vựng</h2>
           {searchSource ? (

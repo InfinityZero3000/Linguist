@@ -44,6 +44,18 @@ return [
         'client_secret' => env('FACEBOOK_CLIENT_SECRET'),
         'redirect' => env('FACEBOOK_REDIRECT_URI'),
     ],
+    // When api_key is set, AI translate/STT/TTS/pronunciation/Trace-CAG run on Groq;
+    // otherwise they fall back to the LexiLingo partner services below.
+    'groq' => [
+        'api_key' => env('GROQ_API_KEY'),
+        'base_url' => env('GROQ_BASE_URL', 'https://api.groq.com/openai/v1'),
+        'chat_model' => env('GROQ_CHAT_MODEL', 'llama-3.3-70b-versatile'),
+        'stt_model' => env('GROQ_STT_MODEL', 'whisper-large-v3-turbo'),
+        'tts_model' => env('GROQ_TTS_MODEL', 'canopylabs/orpheus-v1-english'),
+        'tts_voice' => env('GROQ_TTS_VOICE', 'autumn'),
+        'timeout' => (int) env('GROQ_TIMEOUT', 30),
+    ],
+
     'lexilingo' => [
         'backend_url' => env('LEXILINGO_BACKEND_URL'),
         'ai_url' => env('LEXILINGO_AI_URL'),
@@ -69,7 +81,16 @@ return [
         // Khớp mặc định của compose.yaml (${NEO4J_PASSWORD:-secretpass}); thiếu biến thì không im lặng lỗi auth.
         'password' => env('NEO4J_PASSWORD', 'secretpass'),
     ],
+    'cassandra' => [
+        'host' => env('CASSANDRA_HOST', 'cassandra'),
+        'port' => (int) env('CASSANDRA_PORT', 9042),
+        'keyspace' => env('CASSANDRA_KEYSPACE', env('MONGODB_DATABASE', 'english_learning')),
+        'username' => (string) env('CASSANDRA_USERNAME', ''),
+        'password' => (string) env('CASSANDRA_PASSWORD', ''),
+    ],
     'nosql' => [
+        'role_stores' => (bool) env('NOSQL_ROLE_STORES', true),
+        'space' => env('MONGODB_DATABASE', 'english_learning'),
         // Bật lịch đồng bộ Elasticsearch + Neo4j (compose bật; production không có hai store này nên mặc định tắt).
         'sync_schedule' => (bool) env('NOSQL_SYNC_SCHEDULE', false),
     ],

@@ -8,6 +8,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AuthMessage } from "./auth-shell";
 import { AuthLayout } from "./auth-layout";
+import { SocialAuthButtons } from "./social-auth-buttons";
+
+const OAUTH_ERROR_MESSAGES: Record<string, string> = {
+  cancelled: "Bạn đã hủy đăng nhập với Google.",
+  oauth_cancelled: "Bạn đã hủy đăng nhập với nhà cung cấp.",
+  email_missing: "Không thể lấy email đã xác minh từ nhà cung cấp.",
+  oauth_email_missing: "Không thể lấy email đã xác minh từ nhà cung cấp.",
+  role_conflict: "Email này thuộc tài khoản quản trị hoặc giáo viên, không thể đăng nhập ở cổng học viên.",
+  locked: "Tài khoản của bạn hiện đang bị khóa.",
+  invalid_state: "Phiên đăng nhập đã hết hạn. Vui lòng thử lại.",
+  provider_failed: "Đăng nhập với nhà cung cấp không thành công. Hãy thử lại.",
+  session_failed: "Không thể xác nhận phiên đăng nhập. Vui lòng thử lại.",
+  oauth_failed: "Đăng nhập với nhà cung cấp không thành công. Hãy thử lại.",
+};
 
 export function LoginPage() {
   const router = useRouter();
@@ -17,12 +31,8 @@ export function LoginPage() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const verified = params.get("verified") === "1";
-  const oauthError = params.get("error");
-  const providerError = oauthError && ["oauth_cancelled", "oauth_email_missing", "oauth_failed"].includes(oauthError)
-    ? "Đăng nhập với nhà cung cấp không thành công. Hãy thử lại."
-    : "";
-  const googleEnabled = process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === "true";
-  const facebookEnabled = process.env.NEXT_PUBLIC_FACEBOOK_AUTH_ENABLED === "true";
+  const oauthError = params.get("oauth_error") ?? params.get("error");
+  const providerError = oauthError ? (OAUTH_ERROR_MESSAGES[oauthError] ?? "") : "";
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -83,7 +93,7 @@ export function LoginPage() {
             </Button>
           </form>
           <div className="mt-4 flex justify-between text-sm"><Link href="/register" className="font-bold text-primary hover:underline">Tạo tài khoản</Link><Link href="/forgot-password" className="font-bold text-primary hover:underline">Quên mật khẩu?</Link></div>
-          {googleEnabled || facebookEnabled ? <><div className="my-5 flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-muted-foreground"><span className="h-px flex-1 bg-border" />hoặc<span className="h-px flex-1 bg-border" /></div><div className="space-y-3">{googleEnabled ? <Button asChildCompat="a" variant="outline" className="w-full"><a href="/auth/google">Tiếp tục với Google</a></Button> : null}{facebookEnabled ? <Button asChildCompat="a" variant="outline" className="w-full"><a href="/auth/facebook">Tiếp tục với Facebook</a></Button> : null}</div></> : null}
+          <SocialAuthButtons />
     </AuthLayout>
   );
 }

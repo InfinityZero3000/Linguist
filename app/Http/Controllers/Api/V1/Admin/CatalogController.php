@@ -11,6 +11,7 @@ use App\Models\OperationsAudit;
 use App\Models\Topic;
 use App\Models\Vocabulary;
 use App\Models\VocabularyDeck;
+use App\Services\DashboardCache;
 use App\Support\ApiResponse;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
@@ -28,10 +29,10 @@ class CatalogController extends Controller
     {
         $this->authorizeCatalog($request);
 
-        return ApiResponse::success([
+        return DashboardCache::response('catalog', 'admin:summary', 60, fn () => ApiResponse::success([
             'courses' => Course::count(), 'levels' => Level::count(), 'topics' => Topic::count(),
             'vocabularies' => Vocabulary::count(), 'decks' => VocabularyDeck::count(),
-        ]);
+        ]));
     }
 
     public function levels(Request $request): JsonResponse

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AuthMessage, AuthShell } from "./auth-shell";
 import { messageFor } from "./form-support";
+import { SocialAuthButtons } from "./social-auth-buttons";
 
 export function RegisterPage() {
   const router = useRouter();
@@ -39,6 +40,7 @@ export function RegisterPage() {
       <label className="block text-sm font-bold">Xác nhận mật khẩu<Input type="password" autoComplete="new-password" minLength={8} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} required /></label>
       <Button type="submit" className="w-full" disabled={submitting}>{submitting ? "Đang tạo..." : "Tạo tài khoản"}</Button>
     </form>
+    <SocialAuthButtons />
     <p className="mt-5 text-center text-sm text-muted-foreground">Đã có tài khoản? <Link href="/login" className="font-bold text-primary hover:underline">Đăng nhập</Link></p>
   </AuthShell>;
 }

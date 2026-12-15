@@ -7,7 +7,9 @@ use App\Models\LearningEvent;
 use App\Models\LearningSession;
 use App\Models\Vocabulary;
 use App\Support\ApiResponse;
+use App\Support\GroqClient;
 use App\Support\LexiLingoClient;
+use App\Support\PronunciationScore;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
@@ -20,7 +22,7 @@ use Throwable;
 
 class AiProxyController extends Controller
 {
-    public function __construct(private readonly LexiLingoClient $client) {}
+    public function __construct(private readonly LexiLingoClient $client, private readonly GroqClient $groq) {}
 
     public function translate(Request $request): JsonResponse|Response
     {
@@ -35,6 +37,10 @@ class AiProxyController extends Controller
         ]);
 
         return $this->callUpstream('translate', function () use ($validated) {
+            if ($this->groq->enabled()) {
+                return ApiResponse::success($this->groqTranslate($validated));
+            }
+
             $response = $this->retryable()->post('/api/v1/ai/translate', $validated);
 
             return ApiResponse::success([
@@ -90,19 +96,25 @@ class AiProxyController extends Controller
         return $this->callUpstream('pronunciation', function () use (
             $request, $session, $activityId, $vocabularyId, $requestId, $fingerprint
         ) {
-            $response = $this->retryable()
-                ->attach(
-                    'audio',
-                    $request->file('audio')->get(),
-                    $request->file('audio')->getClientOriginalName(),
-                    ['Content-Type' => $request->file('audio')->getMimeType()],
-                )
-                ->post('/api/v1/stt/assess-pronunciation', [
-                    'reference_text' => $request->string('reference_text')->toString(),
-                    'language' => $request->input('language'),
-                ]);
+            if ($this->groq->enabled()) {
+                $raw = PronunciationScore::assess(
+                    $request->string('reference_text')->toString(),
+                    $this->groq->transcribe($request->file('audio'), $request->input('language'))['text'],
+                );
+            } else {
+                $raw = $this->retryable()
+                    ->attach(
+                        'audio',
+                        $request->file('audio')->get(),
+                        $request->file('audio')->getClientOriginalName(),
+                        ['Content-Type' => $request->file('audio')->getMimeType()],
+                    )
+                    ->post('/api/v1/stt/assess-pronunciation', [
+                        'reference_text' => $request->string('reference_text')->toString(),
+                        'language' => $request->input('language'),
+                    ])->json();
+            }
 
-            $raw = $response->json();
             $score = data_get($raw, 'score', data_get($raw, 'pronunciation_score'));
             $payload = [
                 'score' => is_numeric($score) ? min(100, max(0, (float) $score)) : 0,
@@ -143,18 +155,18 @@ class AiProxyController extends Controller
         ]);
 
         return $this->callUpstream('speech_to_text', function () use ($request) {
-            $response = $this->retryable()
-                ->attach(
-                    'audio',
-                    $request->file('audio')->get(),
-                    $request->file('audio')->getClientOriginalName(),
-                    ['Content-Type' => $request->file('audio')->getMimeType()],
-                )
-                ->post('/api/v1/stt/transcribe', [
-                    'language' => $request->input('language'),
-                ]);
-
-            $raw = $response->json();
+            $raw = $this->groq->enabled()
+                ? $this->groq->transcribe($request->file('audio'), $request->input('language'))
+                : $this->retryable()
+                    ->attach(
+                        'audio',
+                        $request->file('audio')->get(),
+                        $request->file('audio')->getClientOriginalName(),
+                        ['Content-Type' => $request->file('audio')->getMimeType()],
+                    )
+                    ->post('/api/v1/stt/transcribe', [
+                        'language' => $request->input('language'),
+                    ])->json();
             $payload = [
                 'transcript' => (string) data_get($raw, 'transcript', data_get($raw, 'text', '')),
                 'confidence' => is_numeric(data_get($raw, 'confidence')) ? (float) data_get($raw, 'confidence') : null,
@@ -188,13 +200,19 @@ class AiProxyController extends Controller
             return ApiResponse::error('FEATURE_DISABLED', 'Voice features are disabled.', 503);
         }
 
+        $groq = $this->groq->enabled();
         $validated = $request->validate([
-            'text' => ['required', 'string', 'max:1000'],
+            // Groq Orpheus: 200-char input, English voices only.
+            'text' => ['required', 'string', 'max:'.($groq ? 200 : 1000)],
             'voice' => ['nullable', 'string', 'max:50'],
-            'language' => ['nullable', 'string', 'size:2'],
+            'language' => ['nullable', 'string', 'size:2', ...($groq ? ['in:en'] : [])],
         ]);
 
-        return $this->callUpstream('text_to_speech', function () use ($validated) {
+        return $this->callUpstream('text_to_speech', function () use ($validated, $groq) {
+            if ($groq) {
+                return response($this->groq->speech($validated['text'], $validated['voice'] ?? null), 200, ['Content-Type' => 'audio/wav']);
+            }
+
             $response = $this->retryable()->post('/api/v1/tts/synthesize', $validated);
 
             return response(
@@ -203,6 +221,23 @@ class AiProxyController extends Controller
                 ['Content-Type' => $response->header('Content-Type') ?: 'audio/mpeg'],
             );
         });
+    }
+
+    private function groqTranslate(array $input): array
+    {
+        $from = $input['source_lang'] ?? null;
+        $text = $this->groq->chat([
+            ['role' => 'system', 'content' => 'You are a translation engine. Translate the user text'
+                .($from ? " from language code '{$from}'" : '')." into language code '{$input['target_lang']}'. "
+                .'Reply with the translation only, no quotes or notes.'],
+            ['role' => 'user', 'content' => $input['text']],
+        ], temperature: 0);
+
+        return [
+            'translated_text' => trim($text),
+            'source_lang' => $from ?? 'auto',
+            'target_lang' => $input['target_lang'],
+        ];
     }
 
     private function retryable(): PendingRequest
@@ -259,7 +294,7 @@ class AiProxyController extends Controller
 
     private function logFailure(string $action, Throwable $exception, ?int $status = null): void
     {
-        Log::warning('LexiLingo AI proxy call failed', [
+        Log::warning('AI proxy call failed', [
             'action' => $action,
             'user_id' => auth()->id(),
             'exception' => $exception::class,

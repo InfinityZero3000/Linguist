@@ -1,0 +1,11 @@
+flowchart TB
+    UI["Learner / Admin Next.js"] --> API["Laravel API"]
+    API --> M[("MongoDB: english_learning")]
+    API --> R[("Redis: session, cache, queue, leaderboard, DAU")]
+    API --> N[("Neo4j: catalog graph")]
+    API --> E[("Elasticsearch: vocabularies")]
+    M -->|"nosql:sync-graph"| N
+    M -->|"nosql:index-search"| E
+    E -.->|"Laravel đối chiếu ID và lấy dữ liệu hiện tại"| M
+    N -.->|"Laravel lọc lại bài học được publish"| M
+    R -.->|"Leaderboard member = users._id; Laravel lấy tên"| M

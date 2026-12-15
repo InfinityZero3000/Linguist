@@ -1,0 +1,68 @@
+erDiagram
+    admin_preferences {
+        int _id PK
+        int user_id
+        array notifications
+        array ui
+    }
+    quota_policies {
+        int _id PK
+        int created_by
+        value version
+        array limits
+        bool is_active
+        date activated_at
+    }
+    admin_import_runs {
+        int _id PK
+        value request_id
+        int actor_id
+        value entity
+        value payload_fingerprint
+        value status
+        value requested_limit
+        bool reset
+        value starting_cursor
+        value processed
+    }
+    staged_items {
+        int _id PK
+        int admin_import_run_id
+        value external_id
+        value entity
+        value classification
+        array incoming_snapshot
+        array existing_snapshot
+        value base_revision
+        value base_fingerprint
+        array errors
+    }
+    operations_audits {
+        int _id PK
+        int actor_id
+        int target_id
+        value request_id
+        value action
+        value target_type
+        value context
+        value before_state
+        value after_state
+        date occurred_at
+    }
+    audit_logs {
+        int _id PK
+        int actor_id
+        value actor_email
+        value actor_role
+        value action
+        value resource
+        value detail
+        value ip
+        value status
+    }
+    users o|..o{ admin_preferences : "user_id"
+    users o|..o{ quota_policies : "created_by"
+    users o|..o{ admin_import_runs : "actor_id"
+    admin_import_runs o|..o{ staged_items : "admin_import_run_id"
+    users o|..o{ operations_audits : "actor_id"
+    users o|..o{ audit_logs : "actor_id"

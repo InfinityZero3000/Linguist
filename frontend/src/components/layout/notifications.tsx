@@ -35,7 +35,35 @@ export function NotificationWidget() {
   useEffect(() => {
     fetchNotifs();
     const interval = setInterval(fetchNotifs, 60_000);
-    return () => clearInterval(interval);
+
+    if (typeof EventSource === "undefined") {
+      return () => clearInterval(interval);
+    }
+
+    const stream = new EventSource("/api/v1/notifications/stream", { withCredentials: true });
+    const handleIncoming = (event: MessageEvent<string>) => {
+      try {
+        const incoming = JSON.parse(event.data) as Notification;
+        if (!incoming?.id) return;
+        setNotifications((prev) => {
+          if (prev.some((item) => item.id === incoming.id)) return prev;
+          return [incoming, ...prev];
+        });
+        if (!incoming.isRead) {
+          setUnreadCount((count) => count + 1);
+        }
+      } catch {
+        // Ignore malformed event payloads
+      }
+    };
+
+    stream.addEventListener("notification", handleIncoming);
+
+    return () => {
+      clearInterval(interval);
+      stream.removeEventListener("notification", handleIncoming);
+      stream.close();
+    };
   }, []);
 
   const handleOpenChange = (newOpen: boolean) => {

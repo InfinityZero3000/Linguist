@@ -23,10 +23,14 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('supervision:evaluate')->dailyAt('02:00')->withoutOverlapping();
 
-        // ES/Neo4j là bản sao dựng lại từ MongoDB: chạy định kỳ để dữ liệu admin vừa thêm xuất hiện ở search/graph.
+        // Chỉ đồng bộ các bản chiếu. Không ghi đè ghi chú hoặc cấu hình riêng.
         $nosqlSync = fn () => (bool) config('services.nosql.sync_schedule');
-        $schedule->command('nosql:index-search')->everyFiveMinutes()->withoutOverlapping()->when($nosqlSync);
-        $schedule->command('nosql:sync-graph')->everyFiveMinutes()->withoutOverlapping()->when($nosqlSync);
+        // ponytail: index-search/sync-graph dựng lại toàn bộ mỗi lần chạy nên để hourly; cần ngay thì chạy tay.
+        $schedule->command('nosql:sync-roles')->everyFifteenMinutes()->withoutOverlapping()
+            ->when(fn () => $nosqlSync() && config('services.nosql.role_stores'));
+        $schedule->command('nosql:index-search')->hourly()->withoutOverlapping()->when($nosqlSync);
+        $schedule->command('nosql:sync-graph')->hourly()->withoutOverlapping()->when($nosqlSync);
+        $schedule->command('nosql:sync-cassandra')->hourly()->withoutOverlapping()->when($nosqlSync);
     })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(LogContextMiddleware::class);

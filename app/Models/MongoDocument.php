@@ -12,7 +12,7 @@ use MongoDB\Laravel\Eloquent\Model;
 use MongoDB\Operation\FindOneAndUpdate;
 
 /**
- * Base class for every persisted model: documents live in MongoDB.
+ * Base class for Eloquent documents stored in MongoDB.
  *
  * - Ids stay sequential integers (counters collection) so API contracts, route bindings and
  *   foreign-key-like references (`user_id`, `lesson_id`) keep their SQL-era shape.

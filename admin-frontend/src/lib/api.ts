@@ -99,6 +99,17 @@ export const operations = {
     Object.entries(params).forEach(([key, value]) => { if (value !== undefined && value !== '') q.set(key === 'perPage' ? 'per_page' : key, String(value)); });
     return request<{ data: AuditEvent[]; meta: PageMeta }>(`/api/v1/admin/operations/audit-events?${q}`);
   },
+  backups: () => request<{ data: MongoBackup[] }>('/api/v1/admin/operations/backups').then(({ data }) => data),
+  createBackup: () =>
+    request<{ data: MongoBackup }>('/api/v1/admin/operations/backups', {
+      method: 'POST',
+      headers: { 'X-Request-ID': crypto.randomUUID() },
+    }).then(({ data }) => data),
+  restoreBackup: (backupId: string) =>
+    request<{ data: MongoRestoreResult }>(`/api/v1/admin/operations/backups/${encodeURIComponent(backupId)}/restore`, {
+      method: 'POST',
+      headers: { 'X-Request-ID': crypto.randomUUID() },
+    }).then(({ data }) => data),
 };
 
 export type OperationsOverview = { features: Record<string, boolean>; services: Record<string, boolean>; open_alerts: number };
@@ -108,6 +119,8 @@ export type AlertRule = { id: number; rule_key: string; version: number; enabled
 export type AuditEvent = { id: number; action: string; target_type?: string | null; target_id?: string | null; actor?: Pick<AdminUser, 'id' | 'name' | 'email'> | null; occurred_at: string };
 export type ContractStatus = { trace_cag: { version: string; sha256: string | null } };
 export type OperationsUsage = { last_24_hours: number; last_30_days: number; degraded_30_days: number };
+export type MongoBackup = { id: string; database: string; created_at: string; total_documents: number; total_bytes: number; collections: number };
+export type MongoRestoreResult = { id: string; restored_at: string; collections: Array<{ collection: string; before: number; after: number }> };
 
 // Auth
 let adminSession: Promise<User> | undefined;
@@ -214,7 +227,6 @@ export type AdminLearningOverview = { type: 'learning_overview'; enrollments: nu
 export type AdminQuizAnalytics = { type: 'quiz_analytics'; attempts: number; by_course: CourseAggregate[]; by_date: DateBucket[] };
 export type AdminFsrsAnalytics = { type: 'fsrs_analytics'; reviews: number; average_stability: number | null; average_difficulty: number | null; state_bands: Array<{ state: string; count: number }>; by_date: DateBucket[] };
 export type AdminProgressAnalytics = { type: 'progress_analytics'; completed_lessons: number; by_course: CourseAggregate[]; by_date: DateBucket[] };
-export type AdminImportCheckpoint = { entity: AdminImportEntity; cursor: number; last_synced_at: string | null; failures: number };
 export type AdminImportEntity = 'categories' | 'courses' | 'vocabulary' | 'lessons';
 export type AdminImportRunStatus = 'pending' | 'running' | 'succeeded' | 'review-ready' | 'approved' | 'failed';
 export type AdminImportRun = {
@@ -224,18 +236,8 @@ export type AdminImportRun = {
   staged_new_count?: number; staged_update_count?: number; staged_invalid_count?: number;
 };
 
-export type StagedItemClassification = 'new' | 'update' | 'invalid' | 'conflict' | 'unchanged';
-export type StagedItem = {
-  id: number; admin_import_run_id: number; entity: AdminImportEntity; external_id: string | null;
-  classification: StagedItemClassification;
-  incoming_snapshot: Record<string, unknown> | null;
-  existing_snapshot: Record<string, unknown> | null;
-  errors: string[] | null;
-  status: 'staged' | 'applied' | 'stale' | 'failed'; created_at: string; updated_at: string;
-};
 export type AdminNotification = { id: number; type: string; severity: string; state: string; summary: string; created_at: string | null; resolved_at: string | null; read: boolean };
 export type AdminPreferences = { notifications: { operational: boolean }; ui: { compact_sidebar?: boolean } };
-export type ContentFeedItem = { id?: string; title?: string; description?: string; thumbnail?: string; channelTitle?: string; publishedAt?: string; url?: string; source?: { name?: string }; urlToImage?: string };
 export type LevelWrite = Pick<AdminLevel, 'name' | 'slug'> & Partial<Pick<AdminLevel, 'sort_order'>>;
 export type TopicWrite = Pick<AdminTopic, 'name' | 'slug'>;
 export type VocabularyWrite = Pick<AdminVocabulary, 'word' | 'meaning'> & Partial<Omit<AdminVocabulary, 'id' | 'word' | 'meaning' | 'topic' | 'decks_count'>>;
@@ -290,20 +292,6 @@ export const adminLearning = {
   },
 };
 
-export const adminImports = {
-  checkpoints: () => request<{ data: AdminImportCheckpoint[] }>('/api/v1/admin/imports').then(({ data }) => data),
-  runs: (params: { entity?: AdminImportEntity; status?: string; from?: string; to?: string; page?: number; perPage?: number } = {}) =>
-    request<{ data: AdminImportRun[]; meta: PageMeta }>(`/api/v1/admin/imports/runs?${query({ entity: params.entity, status: params.status, from: params.from, to: params.to, page: params.page, per_page: params.perPage })}`),
-  run: (id: string) => request<{ data: AdminImportRun }>(`/api/v1/admin/imports/runs/${id}`).then(({ data }) => data),
-  items: (runId: string, params: { classification?: StagedItemClassification; page?: number; perPage?: number } = {}) =>
-    request<{ data: StagedItem[]; meta: PageMeta }>(`/api/v1/admin/imports/runs/${runId}/items?${query({ classification: params.classification, page: params.page, per_page: params.perPage })}`),
-  apply: (runId: string, itemIds: number[]) =>
-    mutation<{ data: { applied: number[]; stale: number[]; failed: number[] } }>(`/api/v1/admin/imports/runs/${runId}/apply`, 'POST', { item_ids: itemIds }).then(({ data }) => data),
-  start: (entity: AdminImportEntity, limit: number) => mutation<{ data: AdminImportRun }>('/api/v1/admin/imports', 'POST', { entity, limit }).then(({ data }) => data),
-  resume: (entity: AdminImportEntity, limit: number) => mutation<{ data: AdminImportRun }>('/api/v1/admin/imports', 'POST', { entity, limit }).then(({ data }) => data),
-  reset: (entity: AdminImportEntity, limit = 100) => mutation<{ data: AdminImportRun }>('/api/v1/admin/imports/reset', 'POST', { entity, limit }).then(({ data }) => data),
-};
-
 export type FileCatalogVocabulary = { word: string; meaning: string; pronunciation: string | null; part_of_speech: string | null; example: string | null };
 export type FileCatalogLesson = { title: string; content: string; vocabulary: FileCatalogVocabulary[] };
 export type FileCatalogUnit = { title: string; lessons: FileCatalogLesson[] };
@@ -336,10 +324,6 @@ export const adminFileImports = {
     request<{ data: FileCatalogStagedItem[]; meta: PageMeta }>(`/api/v1/admin/imports/file/runs/${runId}/items?${query({ page: params.page, per_page: params.perPage })}`),
   apply: (runId: string, itemIds?: number[]) =>
     mutation<{ data: { applied: number[]; failed: number[] } }>(`/api/v1/admin/imports/file/runs/${runId}/apply`, 'POST', itemIds ? { item_ids: itemIds } : {}).then(({ data }) => data),
-};
-
-export const adminFeed = {
-  search: (source: 'youtube' | 'news', q = '') => request<{ data: ContentFeedItem[] }>(`/api/v1/admin/content-feed?${query({ source, q })}`).then(({ data }) => data),
 };
 
 export const adminNotifications = {

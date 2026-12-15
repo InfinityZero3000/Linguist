@@ -20,6 +20,8 @@ services:
         condition: service_healthy
       neo4j:
         condition: service_healthy
+      cassandra:
+        condition: service_healthy
 
   # Chạy `schedule:run` mỗi phút: supervision:evaluate + đồng bộ Elasticsearch/Neo4j từ MongoDB.
   scheduler:
@@ -45,6 +47,8 @@ services:
       elasticsearch:
         condition: service_healthy
       neo4j:
+        condition: service_healthy
+      cassandra:
         condition: service_healthy
 
   # Xử lý job Redis (vd. RunAdminImport khi admin bấm import) — không có worker thì job nằm im trong queue.
@@ -154,7 +158,7 @@ services:
       mongo:
         condition: service_healthy
 
-  # Elasticsearch: full-text search, fuzzy, autocomplete
+  # Elasticsearch: quản trị, nhật ký và tìm kiếm từ vựng
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.15.0
     environment:
@@ -176,7 +180,32 @@ services:
       timeout: 5s
       retries: 30
 
-  # Neo4j: đồ thị bài học / từ vựng
+  # Elasticsearch GUI cho local/demo (cùng phiên bản với Elasticsearch).
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.15.0
+    ports:
+      - "127.0.0.1:${KIBANA_PORT:-5601}:5601"
+    environment:
+      ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'
+      XPACK_SECURITY_ENABLED: "false"
+      TELEMETRY_ENABLED: "false"
+      NODE_OPTIONS: --max-old-space-size=512
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1024M
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:5601/api/status > /dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 20
+
+  # Neo4j: giáo viên, học viên, ghi chú và đồ thị bài học
   neo4j:
     image: neo4j:5-community
     environment:
@@ -197,8 +226,34 @@ services:
       timeout: 5s
       retries: 30
 
+  # Cassandra: Column-based Store (lưu sự kiện học tập theo phân vùng user_id + tháng, CQL port 9042)
+  cassandra:
+    image: cassandra:5.0
+    environment:
+      CASSANDRA_CLUSTER_NAME: EnglishLearningCluster
+      CASSANDRA_DC: datacenter1
+      CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+      MAX_HEAP_SIZE: 512M
+      HEAP_NEWSIZE: 128M
+    ports:
+      - "127.0.0.1:${FORWARD_CASSANDRA_PORT:-9042}:9042"
+    volumes:
+      - cassandra-data:/var/lib/cassandra
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1280M
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'DESCRIBE CLUSTER' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      start_period: 45s
+      retries: 20
+
 volumes:
   redis-data:
   mongo-data:
   es-data:
   neo4j-data:
+  cassandra-data:

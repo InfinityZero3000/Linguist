@@ -26,6 +26,7 @@ NEO4J_HTTP_PORT="${FORWARD_NEO4J_HTTP_PORT:-7474}"
 NEO4J_BOLT_PORT="${FORWARD_NEO4J_BOLT_PORT:-7687}"
 NEO4J_USER="${NEO4J_USERNAME:-neo4j}"
 NEO4J_PASS="${NEO4J_PASSWORD:-secretpass}"
+CASSANDRA_PORT="${FORWARD_CASSANDRA_PORT:-9042}"
 
 for bin in docker php curl lsof; do
   command -v "$bin" >/dev/null 2>&1 || { echo "Thiếu '$bin' trên máy host." >&2; exit 1; }
@@ -53,9 +54,9 @@ if lsof -nP -iTCP:"$MONGO_PORT" -sTCP:LISTEN >/dev/null 2>&1 && ! $DC ps --statu
 fi
 if lsof -nP -iTCP:"$REDIS_PORT" -sTCP:LISTEN >/dev/null 2>&1 && ! $DC ps --status running --services 2>/dev/null | grep -qx redis; then
   echo "Cổng $REDIS_PORT đã có Redis khác chạy trên host: dùng luôn Redis đó, bỏ qua container redis/redis-commander."
-  FORWARD_MONGO_PORT="$MONGO_PORT" $DC up -d mongo elasticsearch neo4j mongo-express
+  FORWARD_MONGO_PORT="$MONGO_PORT" $DC up -d mongo elasticsearch neo4j cassandra mongo-express
 else
-  FORWARD_MONGO_PORT="$MONGO_PORT" $DC up -d mongo redis elasticsearch neo4j mongo-express redis-commander
+  FORWARD_MONGO_PORT="$MONGO_PORT" $DC up -d mongo redis elasticsearch neo4j cassandra mongo-express redis-commander
 fi
 
 echo "=== [2/6] Chờ cả 4 CSDL sẵn sàng (Healthcheck) ==="
@@ -63,6 +64,7 @@ mongo_ready() { $DC exec -T mongo mongosh --quiet --eval "try{rs.status().ok}cat
 redis_ready() { $DC exec -T redis redis-cli ping | grep -q PONG; }
 es_ready() { curl -fs "http://127.0.0.1:${ES_PORT}/_cluster/health"; }
 neo4j_ready() { $DC exec -T neo4j cypher-shell -u "$NEO4J_USER" -p "$NEO4J_PASS" "RETURN 1;"; }
+cassandra_ready() { $DC exec -T cassandra cqlsh -e "DESCRIBE CLUSTER"; }
 
 wait_for "MongoDB (replica set rs0)" 30 mongo_ready
 # Redis ngoài container (đã có sẵn trên host) không có service 'redis' để exec: kiểm tra qua cổng.
@@ -73,6 +75,7 @@ else
 fi
 wait_for "Elasticsearch" 40 es_ready
 wait_for "Neo4j" 40 neo4j_ready
+wait_for "Cassandra" 45 cassandra_ready
 
 export MONGODB_URI="mongodb://127.0.0.1:${MONGO_PORT}/?directConnection=true"
 export MONGODB_DATABASE="$DB"
@@ -82,6 +85,9 @@ export ELASTICSEARCH_HOST="http://127.0.0.1:${ES_PORT}"
 export NEO4J_URI="bolt://127.0.0.1:${NEO4J_BOLT_PORT}"
 export NEO4J_USERNAME="$NEO4J_USER"
 export NEO4J_PASSWORD="$NEO4J_PASS"
+export CASSANDRA_HOST="127.0.0.1"
+export CASSANDRA_PORT="$CASSANDRA_PORT"
+export CASSANDRA_KEYSPACE="$DB"
 
 echo "=== [3/6] Chạy Migration (MongoIndexes) & Seed dữ liệu mẫu cho cả 4 CSDL ==="
 php artisan migrate --force
@@ -89,9 +95,10 @@ php artisan db:seed --force
 php artisan db:seed --class=TestUserSeeder --force
 php artisan db:seed --class=MongoSeeder --force
 
-echo "=== [4/6] Đồng bộ dữ liệu từ nguồn sự thật MongoDB sang Neo4j & Elasticsearch ==="
+echo "=== [4/6] Đồng bộ dữ liệu từ nguồn sự thật MongoDB sang Neo4j, Elasticsearch & Cassandra ==="
 php artisan nosql:sync-graph
 php artisan nosql:index-search --fresh
+php artisan nosql:sync-cassandra --fresh
 
 echo "=== [5/6] Chạy kiểm chứng các bộ truy vấn mẫu trên 4 CSDL ==="
 echo "--- 5.1. MongoDB (queries.mongodb.js) ---"
@@ -112,6 +119,9 @@ $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 $lb = app(App\Services\LeaderboardService::class);
 echo "Week key: " . $lb->weekKey() . " | Top entries: " . count($lb->top(5)) . " | DAU: " . $lb->dailyActiveUsers() . PHP_EOL;
 '
+
+echo "--- 5.5. Cassandra CQL (tổng sự kiện học trong learning_events_by_user) ---"
+$DC exec -T cassandra cqlsh -k "$DB" -e "SELECT count(*) AS total_learning_events FROM learning_events_by_user;"
 
 echo "=== [6/6] Chạy bộ kiểm thử End-to-End (PolyglotLiveE2ETest) trên 4 CSDL thật ==="
 NOSQL_LIVE_E2E=1 MONGODB_DATABASE="${DB}_test" php artisan test tests/Feature/NoSql/PolyglotLiveE2ETest.php

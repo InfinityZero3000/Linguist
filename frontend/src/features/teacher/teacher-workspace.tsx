@@ -271,8 +271,8 @@ export function TeacherWorkspace() {
 
       {message && (
         <p
-          role="status"
-          aria-live="polite"
+          role={messageType === "error" ? "alert" : "status"}
+          aria-live={messageType === "error" ? "assertive" : "polite"}
           className={`flex items-center gap-2 rounded-xl border-2 p-4 font-semibold ${
             messageType === "error"
               ? "border-red-300 bg-red-50 text-red-800"

@@ -1,0 +1,7 @@
+flowchart LR
+    C["Course\nid: unique\ntitle\nstatus"] -->|HAS_UNIT| U["Unit\nid: unique\ntitle\nstatus"]
+    U -->|HAS_LESSON| L["Lesson\nid: unique\ntitle\nstatus"]
+    C -->|"HAS_LESSON: bài không thuộc unit"| L
+    L -->|REQUIRES| PRE["Lesson tiên quyết\ncùng label Lesson"]
+    L -->|TEACHES| V["Vocabulary\nid: unique\nword\nmeaning"]
+    V -->|IN_TOPIC| T["Topic\nid: unique\nname"]

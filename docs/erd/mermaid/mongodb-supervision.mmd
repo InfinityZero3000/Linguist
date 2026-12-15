@@ -1,0 +1,67 @@
+erDiagram
+    teacher_assignments {
+        int _id PK
+        int teacher_id
+        int learner_id
+        date assigned_at
+    }
+    alert_rules {
+        int _id PK
+        int created_by
+        value rule_key
+        value version
+        bool enabled
+        value parameters
+        date activated_at
+    }
+    supervision_alerts {
+        int _id PK
+        int learner_id
+        int alert_rule_id
+        int assignee_id
+        int resolved_by
+        value rule_key
+        value rule_version
+        value fingerprint
+        value active_fingerprint
+        value severity
+        value evidence
+        value state
+    }
+    assignments {
+        int _id PK
+        int supervision_alert_id
+        int teacher_id
+        int learner_id
+        int lesson_id
+        int vocabulary_id
+        value status
+        value instructions
+        date due_at
+        date completed_at
+    }
+    intervention_notes {
+        int _id PK
+        int supervision_alert_id
+        int assignment_id
+        int teacher_id
+        int learner_id
+        value note
+        value metadata
+    }
+    users o|..o{ teacher_assignments : "teacher_id"
+    users o|..o{ teacher_assignments : "learner_id"
+    users o|..o{ alert_rules : "created_by"
+    users o|..o{ supervision_alerts : "learner_id"
+    alert_rules o|..o{ supervision_alerts : "alert_rule_id"
+    users o|..o{ supervision_alerts : "assignee_id"
+    users o|..o{ supervision_alerts : "resolved_by"
+    supervision_alerts o|..o{ assignments : "supervision_alert_id"
+    users o|..o{ assignments : "teacher_id"
+    users o|..o{ assignments : "learner_id"
+    lessons o|..o{ assignments : "lesson_id"
+    vocabularies o|..o{ assignments : "vocabulary_id"
+    supervision_alerts o|..o{ intervention_notes : "supervision_alert_id"
+    assignments o|..o{ intervention_notes : "assignment_id"
+    users o|..o{ intervention_notes : "teacher_id"
+    users o|..o{ intervention_notes : "learner_id"

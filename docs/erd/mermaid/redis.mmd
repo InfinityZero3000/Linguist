@@ -1,0 +1,8 @@
+flowchart LR
+    APP["Laravel"] --> LB["leaderboard:{YYYY-Www}\nZSET\nmember = user_id\nscore = số câu đúng"]
+    APP --> DAU["dau:{YYYY-MM-DD}\nHyperLogLog\nPFADD user_id / PFCOUNT"]
+    APP --> SESSION["Session\nSTRING: payload phiên đăng nhập"]
+    APP --> CACHE["Cache / lock\nKey theo Laravel và cấu hình"]
+    APP --> QUEUE["Queue\nLIST: job chờ\nZSET: delayed / reserved"]
+    WORKER["Queue worker"] --> QUEUE
+    LB -.->|"Tra tên bằng member ID"| USER["MongoDB users._id"]

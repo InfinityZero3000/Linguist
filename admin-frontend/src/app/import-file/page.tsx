@@ -104,7 +104,7 @@ function PageContent() {
 /**
  * Per-course preview: title, its units/lessons/word counts, and any row
  * errors that couldn't be placed. Apply follows the same 428 step-up
- * handoff as the LexiLingo import page (see redirectToGoogleStepUp).
+ * handoff (see redirectToGoogleStepUp).
  */
 function FileRunReviewDialog({ run, onClose, onApplied }: { run: AdminImportRun; onClose: () => void; onApplied: () => void }) {
   const [items, setItems] = useState<FileCatalogStagedItem[]>();

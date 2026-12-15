@@ -1,0 +1,136 @@
+erDiagram
+    levels {
+        int _id PK
+        value name
+        value slug
+        value sort_order
+    }
+    topics {
+        int _id PK
+        value external_id
+        value name
+        value slug
+    }
+    course_categories {
+        int _id PK
+        value external_id
+        value name
+        value slug
+        value description
+        value icon
+        value color
+        value sort_order
+        bool is_active
+    }
+    courses {
+        int _id PK
+        int level_id
+        int category_id
+        value external_id
+        value title
+        value slug
+        value description
+        value status
+        value language
+        value thumbnail_url
+        value estimated_duration
+    }
+    units {
+        int _id PK
+        int course_id
+        value external_id
+        value title
+        value description
+        value sort_order
+        value icon_url
+        value background_color
+        value status
+    }
+    lessons {
+        int _id PK
+        int course_id
+        int unit_id
+        value external_id
+        value title
+        value slug
+        value content
+        value sort_order
+        value status
+        value lesson_type
+        value estimated_minutes
+    }
+    vocabularies {
+        int _id PK
+        int lesson_id
+        int topic_id
+        value external_id
+        value word
+        value meaning
+        value definition
+        array translation
+        value pronunciation
+        value part_of_speech
+        value difficulty_level
+    }
+    vocabulary_decks {
+        int _id PK
+        value name
+        value slug
+        value description
+        bool is_public
+    }
+    quizzes {
+        int _id PK
+        int lesson_id
+        value external_id
+        value title
+        value passing_score
+        value status
+    }
+    questions {
+        int _id PK
+        int quiz_id
+        value external_id
+        value content
+        value explanation
+        value sort_order
+    }
+    answers {
+        int _id PK
+        int question_id
+        value external_id
+        value content
+        bool is_correct
+    }
+    course_topic {
+        int _id PK
+        int course_id
+        int topic_id
+    }
+    lesson_prerequisites {
+        int _id PK
+        int lesson_id
+        int prerequisite_lesson_id
+    }
+    vocabulary_deck_vocabulary {
+        int _id PK
+        int vocabulary_deck_id
+        int vocabulary_id
+        int sort_order
+    }
+    levels o|..o{ courses : "level_id"
+    course_categories o|..o{ courses : "category_id"
+    courses o|..o{ units : "course_id"
+    courses o|..o{ lessons : "course_id"
+    units o|..o{ lessons : "unit_id"
+    lessons o|..o{ vocabularies : "lesson_id"
+    topics o|..o{ vocabularies : "topic_id"
+    lessons o|..o{ quizzes : "lesson_id"
+    quizzes o|..o{ questions : "quiz_id"
+    questions o|..o{ answers : "question_id"
+    courses o|..o{ course_topic : "course_id"
+    topics o|..o{ course_topic : "topic_id"
+    lessons o|..o{ lesson_prerequisites : "lesson_id"
+    lessons o|..o{ lesson_prerequisites : "prerequisite_lesson_id"
+    vocabulary_decks o|..o{ vocabulary_deck_vocabulary : "vocabulary_deck_id"
+    vocabularies o|..o{ vocabulary_deck_vocabulary : "vocabulary_id"

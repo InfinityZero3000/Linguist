@@ -8,8 +8,7 @@
     "build": "next build",
     "start": "next start --hostname 0.0.0.0",
     "lint": "eslint .",
-    "test": "vitest run",
-    "validate:contracts": "node scripts/validate-lexilingo-schema.mjs"
+    "test": "vitest run"
   },
   "dependencies": {
     "@next/eslint-plugin-next": "16.4.6",

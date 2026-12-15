@@ -12,7 +12,7 @@ Tất cả script chạy trên host, dùng `docker compose exec` (cần `docker 
 | Import | `scripts/nosql/import.sh exports/learning_events.jsonl learning_events_copy` (upsert, chạy lại không nhân đôi) | `mongoimport --mode=upsert` |
 
 Restore Redis: `docker compose stop redis`, chép `redis-dump.rdb` vào volume `/data/dump.rdb`, `docker compose start redis`.
-Elasticsearch / đồ thị Neo4j dựng lại từ nguồn: `php artisan nosql:index-search --fresh && php artisan nosql:sync-graph`.
+Trên nhánh phân vai, cần dump Neo4j để giữ ghi chú và tạo snapshot Elasticsearch cho hai index *_admin_preferences và *_admin_reads. Script chưa tạo snapshot Elasticsearch. Giữ cùng bản sao MongoDB để đối chiếu ID. Sau khi phục hồi, chạy nosql:index-search --fresh, nosql:sync-graph và nosql:sync-roles để dựng lại các bản chiếu.
 
 Kiểm chứng (2026-11-24, mongo:8 + redis:8 qua compose): backup 50 document → restore vào DB `_restore` đủ 50, checksum OK;
 export JSONL/CSV 50 bản ghi; import 50 document vào collection mới.

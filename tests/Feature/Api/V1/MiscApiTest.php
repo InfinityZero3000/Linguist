@@ -5,7 +5,6 @@ namespace Tests\Feature\Api\V1;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\Vocabulary;
-use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class MiscApiTest extends TestCase
@@ -31,28 +30,6 @@ class MiscApiTest extends TestCase
             ->assertJsonPath('version', 'v1')
             ->assertJsonPath('status', 'ok')
             ->assertJsonStructure(['name', 'version', 'status', 'health']);
-    }
-
-    public function test_content_news_and_youtube_proxy_upstream_success(): void
-    {
-        Http::fake([
-            'backend.lexilingo.test/api/v1/integrations/news*' => Http::response(['articles' => []]),
-            'backend.lexilingo.test/api/v1/integrations/youtube/search*' => Http::response(['videos' => []]),
-        ]);
-
-        $this->getJson('/api/v1/content/news')->assertOk()->assertJsonPath('articles', []);
-        $this->getJson('/api/v1/content/youtube?q=hello')->assertOk()->assertJsonPath('videos', []);
-    }
-
-    public function test_content_news_and_youtube_return_503_on_upstream_failure(): void
-    {
-        Http::fake([
-            'backend.lexilingo.test/api/v1/integrations/news*' => Http::response(['error' => 'down'], 500),
-            'backend.lexilingo.test/api/v1/integrations/youtube/search*' => Http::response(['error' => 'down'], 500),
-        ]);
-
-        $this->getJson('/api/v1/content/news')->assertStatus(503);
-        $this->getJson('/api/v1/content/youtube')->assertStatus(503);
     }
 
     public function test_enrichment_word_requires_authentication(): void

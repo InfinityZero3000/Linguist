@@ -65,13 +65,30 @@ Các biến sau bắt buộc khi `MAIL_MAILER=smtp`:
 
 Không sử dụng Mailtrap Sandbox ở production.
 
+### Groq (AI provider ưu tiên)
+
+Khi `GROQ_API_KEY` có giá trị, các endpoint `/ai/translate`, `/ai/pronunciation`, `/ai/speech-to-text`,
+`/ai/text-to-speech` và `/ai/trace-cag` chạy trên Groq (OpenAI-compatible); để trống thì dùng AI service
+LexiLingo bên dưới như cũ. Vẫn cần `FEATURE_AI` / `FEATURE_VOICE`.
+
+| Biến | Bắt buộc | Secret | Mục đích |
+|---|---:|---:|---|
+| `GROQ_API_KEY` | Khi dùng Groq | Có | Bearer token. Không gửi định danh learner lên Groq (Trace-CAG chỉ gửi khóa học, từ vựng và câu trả lời) |
+| `GROQ_CHAT_MODEL` | Không | Không | Mặc định `llama-3.3-70b-versatile` (dịch + Trace-CAG, JSON mode) |
+| `GROQ_STT_MODEL` | Không | Không | Mặc định `whisper-large-v3-turbo` |
+| `GROQ_TTS_MODEL` / `GROQ_TTS_VOICE` | Không | Không | Mặc định `canopylabs/orpheus-v1-english` / `autumn`. Orpheus: chỉ tiếng Anh, tối đa 200 ký tự, trả WAV |
+| `GROQ_TIMEOUT` | Không | Không | `30` giây |
+
+Điểm phát âm trên Groq được tính từ transcript Whisper so với `reference_text` (mức độ nghe rõ từng từ,
+không phải phân tích âm vị). Trace-CAG lưu `source = groq`; nếu Groq lỗi thì rơi về `local_fallback` như trước.
+
 ### LexiLingo
 
 | Biến | Bắt buộc | Secret | Mục đích |
 |---|---:|---:|---|
-| `LEXILINGO_BACKEND_URL` | Khi sync dataset | Không | HTTPS origin của Backend Service, không thêm `/api/v1` |
+| `LEXILINGO_BACKEND_URL` | Khi dùng provider media | Không | HTTPS origin của Backend Service, không thêm `/api/v1` |
 | `LEXILINGO_AI_URL` | Khi dùng AI/STT/TTS/TraceCAG | Không | HTTPS origin của AI Service |
-| `LEXILINGO_PARTNER_API_KEY` | Khi sync category/course/vocabulary/lesson content | Có | Gửi bằng `X-LexiLingo-API-Key`, dùng cho `LexiLingoClient::partner()`. `LessonContentImporter` cũng dùng key này gọi `GET /api/v1/integrations/lessons/{id}/content` — không có key riêng cho lesson |
+| `LEXILINGO_PARTNER_API_KEY` | Khi dùng YouTube listening | Có | Gửi bằng `X-LexiLingo-API-Key`, dùng cho `LexiLingoClient::partner()`. `LessonContentImporter` cũng dùng key này gọi `GET /api/v1/integrations/lessons/{id}/content` — không có key riêng cho lesson |
 | `LEXILINGO_AI_SERVICE_SECRET` | Khi gọi internal AI | Có | Gửi bằng `X-AI-Service-Secret` |
 | `LEXILINGO_TRACE_CAG_SERVICE_TOKEN` | Khi bật `FEATURE_AI` | Có | Gửi bằng `X-LexiLingo-Service-Token` tới `POST /api/v1/integrations/trace-cag/v1/analyze`. Phải khớp `TRACE_CAG_SERVICE_TOKEN_HASH` (SHA-256 của token này) phía AI Service, cùng với `TRACE_CAG_EXTERNAL_ENABLED=true` — hai biến đó **không nằm trong repo này**, đặt trực tiếp trên AI Service |
 | `LEXILINGO_SUBJECT_HMAC_SECRET` | Khi bật `FEATURE_AI` | Có | Tối thiểu 32 ký tự; ký subject ẩn danh (HMAC-SHA256 của `user_id`) gửi cho TraceCAG thay vì lộ `user_id` thật. Thiếu biến này TraceCAG luôn trả kết quả `degraded` (fallback nội bộ), không lỗi 500 |
@@ -81,13 +98,6 @@ Không sử dụng Mailtrap Sandbox ở production.
 | `LEXILINGO_AI_RETRY_DELAY_MS` | Không | Không | `200`; thời gian chờ giữa các lần retry |
 | `LEXILINGO_AI_MAX_AUDIO_KB` | Không | Không | `10240` (10 MB); giới hạn dung lượng file audio gửi lên cho pronunciation/STT |
 
-`LEXILINGO_IMPORT_KEY`/`X-Import-Key` đã bị xoá — LexiLingo xác nhận biến này chưa từng
-được backend-service đọc (`docs/api_docs.md` của repo LexiLingo). `LessonContentImporter`
-trước đây gọi nhầm route admin nội bộ (`/api/v1/admin/lessons/{id}`, cần session admin
-thật của LexiLingo) thay vì route partner công khai; đã sửa sang
-`GET /api/v1/integrations/lessons/{id}/content`, xác thực bằng `LEXILINGO_PARTNER_API_KEY`
-sẵn có.
-
 ### Feature flag AI/TraceCAG
 
 | Biến | Bắt buộc | Secret | Mục đích |
@@ -96,28 +106,22 @@ sẵn có.
 
 `/ai/trace-cag` (chấm/gợi ý bài tập có cấu trúc — `TraceCagController` → `LexiLingoTraceCag` → `POST /api/v1/integrations/trace-cag/v1/analyze`) đã có sẵn: idempotent theo `X-Request-ID`, timeout 15s, và **tự động fallback** sang kết quả xác định (`degraded: true`) khi AI Service lỗi hoặc credential thiếu — không bao giờ chặn luồng học của learner. Bật `FEATURE_AI` mà thiếu `LEXILINGO_TRACE_CAG_SERVICE_TOKEN`/`LEXILINGO_SUBJECT_HMAC_SECRET` thì endpoint vẫn trả `200` nhưng luôn `degraded`.
 
-### Feature flag import (hai cấp, tách biệt)
+### Feature flag import file
 
 | Biến | Bắt buộc | Secret | Mục đích |
 |---|---:|---:|---|
-| `FEATURE_LEXILINGO_IMPORT` | Không | Không | Mặc định `false`. Bật fetch/staging. Khi `false`, mọi đường ghi đều bị chặn: HTTP start/reset, `RunAdminImport`, `AdminImportRunner` và cả hai lệnh CLI — job đã xếp hàng không lách được cổng này |
-| `FEATURE_LEXILINGO_IMPORT_APPLY` | Không | Không | Mặc định `false` và **phải giữ `false` ở production** cho tới khi có đủ bằng chứng release. Chỉ mở đúng `POST /api/v1/admin/imports/runs/{run}/apply` — thao tác duy nhất ghi bản ghi đã staged vào catalog |
-
-Hai cờ tách biệt có chủ đích: staging dữ liệu để review không bao giờ kéo theo
-quyền ghi. Bật `FEATURE_LEXILINGO_IMPORT_APPLY` phải đi kèm `php artisan config:clear`
-**và** restart queue worker, vì runtime web và runtime queue đọc config cache riêng.
+| `FEATURE_FILE_CATALOG_IMPORT` | Không | Không | Mặc định `false`. Bật upload/template/apply cho import file CSV/XLSX/PDF. Đổi cờ phải đi kèm `php artisan config:clear` và restart queue worker. |
 
 Ngoài cờ, apply còn bị chặn bởi phân quyền: Super Admin (`apply-content-import`)
 kèm Google re-auth mới trong 15 phút, ràng buộc theo user id + Google subject +
 session id. Thiếu freshness trả `428`, sai quyền trả `403` (quyền được kiểm tra
-trước, nên vai trò thấp không bao giờ nhận `428`). Hiện apply mới hỗ trợ
-`categories`; entity khác trả `422`.
+trước, nên vai trò thấp không bao giờ nhận `428`). Apply chỉ áp dụng cho run `file_catalog`; entity khác trả `422`.
 
 ### Mô hình sở hữu catalog
 
 Mỗi bản ghi catalog mang `source_system` + `external_id` (identity ghép),
 `source_fingerprint`, `source_snapshot`, `local_override_at` và `catalog_revision`.
-Sync bỏ qua hàng có `local_override_at`, nên chỉnh sửa của admin không bị import
+Import bỏ qua hàng có `local_override_at`, nên chỉnh sửa của admin không bị
 ghi đè. Apply so `catalog_revision` + `source_fingerprint` đã ghi lúc staging;
 hàng đã đổi được đánh `stale` thay vì bị ghi đè.
 
@@ -129,41 +133,6 @@ hàng đã đổi được đánh `stale` thay vì bị ghi đè.
 | `RELEASE_ADMIN_EMAIL` | Chỉ ở staging | Không | Tài khoản admin chuyên dụng |
 | `RELEASE_SUPER_ADMIN_EMAIL` | Chỉ ở staging | Không | Tài khoản super admin chuyên dụng để kiểm tra apply |
 
-Public category/course/vocabulary request không được gửi import key. Vocabulary
-được đồng bộ vào MongoDB bằng:
-
-```bash
-fly ssh console -C "php artisan lexilingo:sync-vocabulary --limit=100"
-```
-
-Page upstream được cache Redis 5 phút; dữ liệu vocabulary core được upsert vào
-MongoDB theo `(source_system, external_id)`. API `/api/v1/vocabulary` chỉ đọc dữ liệu local.
-
-Category/course/unit/lesson (outline) dùng chung `LEXILINGO_*` ở trên, không
-cần biến mới:
-
-```bash
-fly ssh console -C "php artisan lexilingo:import categories --limit=50"
-fly ssh console -C "php artisan lexilingo:import courses --limit=50"
-fly ssh console -C "php artisan lexilingo:import all --dry-run"
-```
-
-`--dry-run` chỉ validate và không ghi DB (bao gồm không tạo/nâng checkpoint).
-`--reset` bỏ qua checkpoint đã lưu và chạy lại từ offset 0. Import idempotent
-theo `external_id`, an toàn khi chạy lại cùng payload. Hai bảng vận hành:
-
-- `lexilingo_import_checkpoints`: vị trí (`cursor`) catalog **thật sự** đã đồng
-  bộ tới theo từng entity, dùng để resume. Entity ghi trực tiếp tiến cursor ngay
-  lúc fetch; entity staged (`categories`) chỉ tiến khi apply thành công và run
-  không còn item chờ duyệt, nên một run bị huỷ không làm mất trang dữ liệu.
-- `lexilingo_import_failures`: payload gốc + lỗi validate của các bản ghi bị
-  từ chối (không làm fail cả trang) — kiểm tra bảng này khi nghi ngờ dữ liệu
-  import thiếu.
-
-Nội dung đầy đủ của từng lesson (`description`/`prerequisites`/
-`estimated_minutes`/`pass_threshold` qua `/api/v1/learning/lessons/{id}/content`)
-chưa được đồng bộ — chỉ mới có outline (tiêu đề, thứ tự, loại, XP) từ course
-detail. Đây là việc tiếp theo, chưa triển khai.
 
 ### Khuyến nghị
 

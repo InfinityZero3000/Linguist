@@ -1,0 +1,6 @@
+flowchart LR
+    M["MongoDB: vocabularies\n_id, lesson_id, topic_id\nNội dung từ vựng đầy đủ"] -->|"nosql:index-search / bulk"| E["Index: vocabularies\nDocument _id = MongoDB _id\nword, meaning, definition, translation\ntags, part_of_speech, difficulty_level\nlesson_id, topic_id"]
+    E --> W["word.autocomplete\nSubfield của word\nedge_ngram 2..15"]
+    E -.->|"lesson_id: tham chiếu logic"| L["MongoDB: lessons"]
+    E -.->|"topic_id: tham chiếu logic"| T["MongoDB: topics"]
+    E -->|"Search hits: _id, score, highlight"| API["Laravel đối chiếu MongoDB\nBỏ từ đã xóa\nLấy nội dung hiện tại"]

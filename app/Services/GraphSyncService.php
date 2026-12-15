@@ -75,7 +75,7 @@ class GraphSyncService
         $this->client = $client;
     }
 
-    private function client(): ClientInterface
+    public function client(): ClientInterface
     {
         // Tạo lười: không mở kết nối Bolt cho tới khi thực sự cần.
         return $this->client ??= ClientBuilder::create()

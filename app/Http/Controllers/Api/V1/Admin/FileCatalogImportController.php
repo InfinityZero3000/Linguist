@@ -28,11 +28,8 @@ use Throwable;
 /**
  * One-shot admin file upload (CSV/XLSX/XLS/PDF-text) that stages a brand-new
  * Course -> Unit -> Lesson -> [Vocabulary] tree for review before it is
- * written to the catalog. Deliberately separate from ContentOperationsController:
- * that controller's apply() is mid-rewrite for the LexiLingo checkpoint/cursor
- * re-sync model (issue #46), which has nothing in common with a one-shot
- * upload that only ever creates new records. This controller reuses the same
- * StagedItem/AdminImportRun tables (entity = 'file_catalog' scopes every
+ * written to the catalog. A one-shot upload that only ever creates new
+ * records. Uses the StagedItem/AdminImportRun tables (entity = 'file_catalog' scopes every
  * query to this feature only) and the same Gate/step-up/audit conventions.
  */
 class FileCatalogImportController extends Controller

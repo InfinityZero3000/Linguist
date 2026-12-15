@@ -23,7 +23,6 @@ class CapabilityController extends Controller
                 $status = match ($key) {
                     'operations' => $role === 'super_admin' ? 'enabled' : 'role_required',
                     'supervision' => in_array($role, ['teacher', 'super_admin'], true) ? 'enabled' : 'role_required',
-                    'lexilingo_import' => in_array($role, ['admin', 'super_admin', 'learner'], true) ? 'enabled' : 'role_required',
                     default => 'enabled',
                 };
             }
