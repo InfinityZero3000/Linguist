@@ -44,11 +44,11 @@ export function ProfilePage() {
   useEffect(() => {
     Promise.all([
       api.me().catch(() => null),
-      api.vocabulary({ perPage: 1 }).catch(() => null),
-    ]).then(([me, words]) => {
+      api.supervisedDashboard().catch(() => null),
+    ]).then(([me, dashboard]) => {
       setUser(me);
       setDisplayName(me?.name ?? "");
-      setWordCount(words?.meta.total ?? 0);
+      setWordCount(dashboard?.fsrs.state_distribution.reduce((sum, { count }) => sum + count, 0) ?? 0);
       setLoading(false);
     }).catch(() => setLoading(false));
   }, []);

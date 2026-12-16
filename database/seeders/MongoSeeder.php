@@ -81,7 +81,8 @@ class MongoSeeder extends Seeder
                 }
                 $rows[] = [
                     'user_id' => $userId,
-                    'learning_session_id' => random_int(1, 300),
+                    // Không gắn phiên: id ngẫu nhiên sẽ dính vào phiên thật tạo sau (id tăng dần).
+                    'learning_session_id' => null,
                     'event_type' => $type,
                     'request_id' => (string) Str::uuid(),
                     'is_correct' => $isCorrect,

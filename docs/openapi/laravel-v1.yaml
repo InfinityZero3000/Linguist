@@ -3247,6 +3247,8 @@ components:
         email: { type: string, format: email }
         email_verified_at: { type: [string, "null"], format: date-time }
         role: { type: [string, "null"] }
+        createdAt: { type: [string, "null"], format: date-time }
+        lastLoginAt: { type: [string, "null"], format: date-time }
     UserEnvelope:
       type: object
       required: [data, meta]

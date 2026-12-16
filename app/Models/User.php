@@ -77,6 +77,7 @@ class User extends MongoDocument implements AuthenticatableContract, Authorizabl
     {
         return [
             'email_verified_at' => 'datetime',
+            'last_login_at' => 'datetime',
             'password' => 'hashed',
         ];
     }

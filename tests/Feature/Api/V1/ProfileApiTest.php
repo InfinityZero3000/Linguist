@@ -7,6 +7,17 @@ use Tests\TestCase;
 
 class ProfileApiTest extends TestCase
 {
+    public function test_login_returns_account_timestamps(): void
+    {
+        $user = User::factory()->create(['password' => 'password']);
+
+        $data = $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertOk()->json('data');
+
+        $this->assertNotNull($data['createdAt']);
+        $this->assertNotNull($data['lastLoginAt']);
+    }
+
     public function test_authenticated_user_can_update_profile_password_and_delete_account(): void
     {
         $user = User::factory()->create(['password' => 'password']);
