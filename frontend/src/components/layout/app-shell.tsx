@@ -55,7 +55,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isAuthRoute = isAuthPath(pathname);
   const protectedRoute = isProtectedPath(pathname);
 
-  const pageTitle = useMemo(() => titles[pathname] || "FSRSpring", [pathname]);
+  const pageTitle = useMemo(() => titles[pathname] || "Linguist", [pathname]);
   const visibleNav = useMemo(() => [
     ...nav.filter((item) => {
       if (!item.featureKey) return true;

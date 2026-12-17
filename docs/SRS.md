@@ -17,7 +17,7 @@
 ## 1. GIỚI THIỆU
 
 ### 1.1. Mục đích tài liệu
-Tài liệu Đặc tả Yêu cầu Phần mềm (**Software Requirements Specification — SRS**) phiên bản **3.1** định nghĩa đầy đủ các yêu cầu nghiệp vụ, yêu cầu chức năng, mô hình hóa quy trình/chức năng, yêu cầu phi chức năng, đặc tính dữ liệu NoSQL (3V), mẫu truy cập dữ liệu (**Access Patterns**), giao diện tích hợp và ma trận truy vết của **Hệ thống Học tiếng Anh Trực tuyến (PHP Learning English Web / LexiLingo Platform)**.
+Tài liệu Đặc tả Yêu cầu Phần mềm (**Software Requirements Specification — SRS**) phiên bản **3.1** định nghĩa đầy đủ các yêu cầu nghiệp vụ, yêu cầu chức năng, mô hình hóa quy trình/chức năng, yêu cầu phi chức năng, đặc tính dữ liệu NoSQL (3V), mẫu truy cập dữ liệu (**Access Patterns**), giao diện tích hợp và ma trận truy vết của **Hệ thống Học tiếng Anh Trực tuyến (Linguist)**.
 
 ### 1.2. Đối tượng đọc
 - **Nhóm phát triển (Backend, Frontend, Data/NoSQL)**: Căn cứ thiết kế API, cấu trúc dữ liệu đa mô hình và đồng bộ giữa các CSDL.
