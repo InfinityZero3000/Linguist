@@ -11,9 +11,7 @@ use App\Models\OperationsAudit;
 use App\Models\QuotaPolicy;
 use App\Models\SupervisionAlert;
 use App\Models\User;
-use App\Services\AdminStore;
 use App\Services\MongoBackupService;
-use App\Services\RoleStores;
 use App\Support\ApiResponse;
 use App\Support\RecentGoogleAdmin;
 use Illuminate\Http\JsonResponse;
@@ -28,18 +26,9 @@ class OperationsController extends Controller
     public function overview(Request $request): JsonResponse
     {
         $this->authorizeOperations($request);
-        $summary = null;
-        if (RoleStores::enabled()) {
-            try {
-                $summary = app(AdminStore::class)->breakdown();
-            } catch (\Throwable) {
-                logger()->warning('Admin audit breakdown unavailable.');
-            }
-        }
 
         return ApiResponse::success([
             'type' => 'service_status',
-            'audit_summary' => $summary,
             'features' => config('features'),
             'services' => [
                 'groq' => (bool) config('services.groq.api_key'),
@@ -191,7 +180,6 @@ class OperationsController extends Controller
         ]);
     }
 
-    /** Prefer indexed pagination, hydrate authorized records from their transactional source. */
     public function audits(Request $request): JsonResponse
     {
         $this->authorizeOperations($request);
@@ -207,28 +195,6 @@ class OperationsController extends Controller
         $perPage = (int) ($data['per_page'] ?? 20);
         $currentPage = (int) ($data['page'] ?? 1);
         $fetchLimit = $perPage * $currentPage;
-
-        $indexed = null;
-        if (RoleStores::enabled()) {
-            try {
-                $indexed = app(AdminStore::class)->auditPage($data, $currentPage, $perPage);
-            } catch (\Throwable) {
-                logger()->warning('Admin audit index unavailable, using MongoDB.');
-            }
-        }
-        if ($indexed !== null) {
-            $ids = collect($indexed['ids']);
-            $keys = fn ($prefix) => $ids->filter(fn ($id) => str_starts_with($id, $prefix))
-                ->map(fn ($id) => (int) substr($id, strlen($prefix)))->values()->all();
-            $ops = OperationsAudit::with('actor:id,name,email')->whereIn('id', $keys('operations-'))->get();
-            $old = AuditLog::whereIn('id', $keys('legacy-'))->get();
-            $events = $this->events($ops, $old)->keyBy('id');
-            if ($events->count() === $ids->count()) {
-                return ApiResponse::success($ids->map(fn ($id) => $events[$id]), meta: [
-                    'page' => $currentPage, 'per_page' => $perPage, 'total' => $indexed['total'], 'source' => 'elasticsearch',
-                ]);
-            }
-        }
 
         $operationsQuery = OperationsAudit::query()->with('actor:id,name,email')
             ->when($data['action'] ?? null, fn ($query, string $action) => $query->where('action', $action))
@@ -308,10 +274,10 @@ class OperationsController extends Controller
         return ApiResponse::success($backup, status: 201);
     }
 
-    public function restoreBackup(Request $request, string $backupId, MongoBackupService $service): JsonResponse
+    public function restoreBackup(Request $request, string $backupId, MongoBackupService $service, RecentGoogleAdmin $recentGoogle): JsonResponse
     {
         $this->authorizeOperations($request);
-        RecentGoogleAdmin::requireFresh($request);
+        $recentGoogle->require($request);
         $result = $service->restoreBackup($backupId);
         $this->audit($request, 'database.backup.restored', $backupId, $result, null, 'backup');
 

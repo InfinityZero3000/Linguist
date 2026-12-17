@@ -20,6 +20,7 @@ import type { CourseLearningPath, CoursePathLesson } from "@/types/api";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { useToastState } from "@/components/ui/toast";
 
 export default function CourseDetailPage({ params }: { params: Promise<{ id: string }> }) {
   return <CoursePathView courseId={Number(use(params).id)} />;
@@ -30,7 +31,7 @@ export function CoursePathView({ courseId }: { courseId: number }) {
   const [path, setPath] = useState<CourseLearningPath>();
   const [quizzes, setQuizzes] = useState<Record<number, LessonQuizSummary[]>>({});
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
-  const [message, setMessage] = useState("");
+  const [message, setMessage, setQuietMessage] = useToastState("error");
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -49,10 +50,10 @@ export function CoursePathView({ courseId }: { courseId: number }) {
       setQuizzes(Object.fromEntries(quizEntries));
       setState("ready");
     } catch (reason) {
-      setMessage(reason instanceof Error ? reason.message : "Không thể tải lộ trình.");
+      setQuietMessage(reason instanceof Error ? reason.message : "Không thể tải lộ trình.");
       setState("error");
     }
-  }, [courseId]);
+  }, [courseId, setMessage, setQuietMessage]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -141,7 +142,6 @@ export function CoursePathView({ courseId }: { courseId: number }) {
       </Card>
     </section>
 
-    {message && <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 font-bold text-red-800">{message}</p>}
 
     <section className="grid gap-5 rounded-3xl border-2 border-border bg-card p-5 shadow-sm lg:grid-cols-[1fr_auto] lg:items-center lg:p-7" aria-label="Hành động tiếp theo">
       <div><p className="text-xs font-black uppercase tracking-[.18em] text-primary">Bước tiếp theo</p><h2 className="mt-2 font-display text-2xl font-bold">{action?.type === "resume_session" ? "Tiếp tục đúng nơi bạn dừng lại" : action?.type === "start_lesson" ? "Bài phù hợp tiếp theo đã sẵn sàng" : completed ? "Bạn đã đi hết lộ trình hiện tại" : path.enrollment ? "Hiện chưa có bài học khả dụng" : "Bắt đầu lộ trình của riêng bạn"}</h2><p className="mt-1 text-muted-foreground">{action?.lesson_id ? `Server đã chọn bài #${action.lesson_id} theo tiến độ và prerequisite của bạn.` : path.enrollment && !completed ? "Hoàn thành prerequisite còn thiếu hoặc thử lại khi nội dung mới được xuất bản." : "Tiến độ sẽ được lưu theo từng bài học."}</p></div>

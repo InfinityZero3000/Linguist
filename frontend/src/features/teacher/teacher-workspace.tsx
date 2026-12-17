@@ -14,6 +14,7 @@ import {
   type TeacherLearnerProgress,
 } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import { Status, TeacherMetrics, TeacherAlerts, TeacherLearners, TeacherAssignmentsList } from "./teacher-workspace-lists";
 import { TeacherEvidence, TeacherAssignmentForm, TeacherInterventionNoteForm } from "./teacher-workspace-forms";
 
@@ -49,8 +50,7 @@ export function TeacherWorkspace() {
   const [dueAt, setDueAt] = useState("");
   const [note, setNote] = useState("");
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
-  const [message, setMessage] = useState("");
-  const [messageType, setMessageType] = useState<"error" | "success" | "info">("info");
+  const [loadError, setLoadError] = useState("");
 
   const updateQuery = useCallback(
     (changes: Record<string, string | null>) => {
@@ -92,14 +92,10 @@ export function TeacherWorkspace() {
     [updateQuery]
   );
 
-  const notify = (text: string, type: "error" | "success" | "info" = "info") => {
-    setMessage(text);
-    setMessageType(type);
-  };
+  const { toast: notify } = useToast();
 
   const load = useCallback(async () => {
     setState("loading");
-    setMessage("");
     try {
       const [nextLearners, nextAlerts, work, catalog] = await Promise.all([
         api.teacherLearners(),
@@ -113,8 +109,7 @@ export function TeacherWorkspace() {
       setCourses(catalog.data);
       setState("ready");
     } catch (reason) {
-      setMessage(reason instanceof Error ? reason.message : "Không thể tải teacher workspace.");
-      setMessageType("error");
+      setLoadError(reason instanceof Error ? reason.message : "Không thể tải teacher workspace.");
       setState("error");
     }
   }, []);
@@ -134,7 +129,7 @@ export function TeacherWorkspace() {
     } catch (reason) {
       notify(reason instanceof Error ? reason.message : "Không thể tải bằng chứng học tập.", "error");
     }
-  }, []);
+  }, [notify]);
 
   useEffect(() => {
     if (selectedLearner) {
@@ -244,7 +239,7 @@ export function TeacherWorkspace() {
   if (state === "error") {
     return (
       <Status
-        text={message}
+        text={loadError}
         action={
           <Button onClick={load}>
             <IconRefresh className="mr-2 h-5 w-5" />
@@ -268,29 +263,6 @@ export function TeacherWorkspace() {
         <h2 className="font-display text-4xl font-bold text-balance">Teacher workspace</h2>
         <p className="mt-2 text-muted-foreground">Bằng chứng trước, can thiệp sau — chỉ trong phạm vi học viên được phân công.</p>
       </header>
-
-      {message && (
-        <p
-          role={messageType === "error" ? "alert" : "status"}
-          aria-live={messageType === "error" ? "assertive" : "polite"}
-          className={`flex items-center gap-2 rounded-xl border-2 p-4 font-semibold ${
-            messageType === "error"
-              ? "border-red-300 bg-red-50 text-red-800"
-              : messageType === "success"
-              ? "border-green-300 bg-green-50 text-green-800"
-              : "border-amber-300 bg-amber-50 text-amber-800"
-          }`}
-        >
-          {messageType === "error" ? (
-            <IconAlertCircle className="h-5 w-5 shrink-0" />
-          ) : messageType === "success" ? (
-            <IconCheck className="h-5 w-5 shrink-0" />
-          ) : (
-            <IconInfoCircle className="h-5 w-5 shrink-0" />
-          )}
-          {message}
-        </p>
-      )}
 
       <TeacherMetrics
         totalLearners={learners.length}

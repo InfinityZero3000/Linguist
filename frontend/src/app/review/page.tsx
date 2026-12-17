@@ -5,6 +5,7 @@ import { IconBrain, IconRefresh, IconSparkles } from "@tabler/icons-react";
 import { ApiError, api, type FsrsCard, type FsrsPreview, type FsrsRating } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useToastState } from "@/components/ui/toast";
 
 const ratings = [
   ["again", "Lại", "border-rose-200 bg-rose-600"],
@@ -18,7 +19,7 @@ export default function ReviewPage() {
   const [revealed, setRevealed] = useState(false);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage, setQuietMessage] = useToastState("warning");
   const [preview, setPreview] = useState<FsrsPreview>();
   const [previewState, setPreviewState] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const current = cards[0];
@@ -31,7 +32,7 @@ export default function ReviewPage() {
       setCards(response.data);
       setState("ready");
     } catch (reason) {
-      setMessage(reason instanceof Error ? reason.message : "Không thể tải hàng đợi FSRS.");
+      setQuietMessage(reason instanceof Error ? reason.message : "Không thể tải hàng đợi FSRS.");
       setState("error");
     }
   }
@@ -87,7 +88,7 @@ export default function ReviewPage() {
     } finally {
       setBusy(false);
     }
-  }, [busy, current]);
+  }, [busy, current, setMessage]);
 
   const reveal = useCallback(() => {
     if (revealed) return;
@@ -134,7 +135,6 @@ export default function ReviewPage() {
       </div>
     </header>
 
-    {message && <p role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 font-semibold text-amber-900">{message}</p>}
 
     <button
       type="button"

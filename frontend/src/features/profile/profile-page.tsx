@@ -20,9 +20,11 @@ import {
 import { api, ApiError, profile } from "@/lib/api";
 import { cn, formatDateTime } from "@/lib/utils";
 import type { AppUser } from "@/types/api";
+import { useToast } from "@/components/ui/toast";
 
 export function ProfilePage() {
   const router = useRouter();
+  const { toast } = useToast();
   const [user, setUser] = useState<AppUser | null>(null);
   const [wordCount, setWordCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -30,15 +32,12 @@ export function ProfilePage() {
   const [cachedBackgroundIds, setCachedBackgroundIds] = useState<Set<string>>(new Set());
   const [savingBackgroundId, setSavingBackgroundId] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState("");
-  const [profileStatus, setProfileStatus] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
-  const [passwordStatus, setPasswordStatus] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
-  const [deleteStatus, setDeleteStatus] = useState("");
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
@@ -55,27 +54,26 @@ export function ProfilePage() {
 
   async function saveProfile(event: React.FormEvent) {
     event.preventDefault();
-    setProfileStatus("");
     try {
       const updated = await profile.update(displayName);
       setUser(updated);
-      setProfileStatus("Saved");
+      toast("Đã lưu hồ sơ.", "success");
     } catch {
-      setProfileStatus("Could not save");
+      toast("Không thể lưu hồ sơ.", "error");
     }
   }
 
   async function changePassword(event: React.FormEvent) {
-    event.preventDefault(); setPasswordStatus(""); setChangingPassword(true);
-    try { await profile.changePassword(currentPassword, newPassword, passwordConfirmation); setCurrentPassword(""); setNewPassword(""); setPasswordConfirmation(""); setPasswordStatus("Đã đổi mật khẩu."); }
-    catch (cause) { setPasswordStatus(cause instanceof ApiError ? Object.values(cause.errors ?? {}).flat()[0] ?? cause.message : "Không thể đổi mật khẩu."); }
+    event.preventDefault(); setChangingPassword(true);
+    try { await profile.changePassword(currentPassword, newPassword, passwordConfirmation); setCurrentPassword(""); setNewPassword(""); setPasswordConfirmation(""); toast("Đã đổi mật khẩu.", "success"); }
+    catch (cause) { toast(cause instanceof ApiError ? Object.values(cause.errors ?? {}).flat()[0] ?? cause.message : "Không thể đổi mật khẩu.", "error"); }
     finally { setChangingPassword(false); }
   }
 
   async function deleteAccount(event: React.FormEvent) {
-    event.preventDefault(); setDeleteStatus(""); setDeleting(true);
+    event.preventDefault(); setDeleting(true);
     try { await profile.destroy(deletePassword); router.replace("/login"); router.refresh(); }
-    catch (cause) { setDeleteStatus(cause instanceof ApiError ? Object.values(cause.errors ?? {}).flat()[0] ?? cause.message : "Không thể xóa tài khoản."); setDeleting(false); }
+    catch (cause) { toast(cause instanceof ApiError ? Object.values(cause.errors ?? {}).flat()[0] ?? cause.message : "Không thể xóa tài khoản.", "error"); setDeleting(false); }
   }
 
   useEffect(() => {
@@ -199,7 +197,6 @@ export function ProfilePage() {
                 <Input value={displayName} onChange={(event) => setDisplayName(event.target.value)} required />
                 <Button type="submit">Save</Button>
               </form>
-              {profileStatus && <p className="mt-2 text-sm font-semibold text-muted-foreground">{profileStatus}</p>}
             </CardContent>
           </Card>
         )}
@@ -207,7 +204,7 @@ export function ProfilePage() {
         {user && <section className="grid gap-6 xl:grid-cols-2">
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><IconKey className="h-5 w-5 text-primary" />Bảo mật</CardTitle><CardDescription>Đổi mật khẩu đăng nhập của bạn.</CardDescription></CardHeader>
-            <CardContent><form onSubmit={changePassword} className="space-y-4"><label className="block text-sm font-bold">Mật khẩu hiện tại<Input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required /></label><label className="block text-sm font-bold">Mật khẩu mới<Input type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required /></label><label className="block text-sm font-bold">Xác nhận mật khẩu mới<Input type="password" autoComplete="new-password" minLength={8} value={passwordConfirmation} onChange={(event) => setPasswordConfirmation(event.target.value)} required /></label><Button type="submit" disabled={changingPassword}>{changingPassword ? "Đang lưu..." : "Đổi mật khẩu"}</Button></form>{passwordStatus ? <p aria-live="polite" className="mt-3 text-sm font-semibold text-muted-foreground">{passwordStatus}</p> : null}</CardContent>
+            <CardContent><form onSubmit={changePassword} className="space-y-4"><label className="block text-sm font-bold">Mật khẩu hiện tại<Input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required /></label><label className="block text-sm font-bold">Mật khẩu mới<Input type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required /></label><label className="block text-sm font-bold">Xác nhận mật khẩu mới<Input type="password" autoComplete="new-password" minLength={8} value={passwordConfirmation} onChange={(event) => setPasswordConfirmation(event.target.value)} required /></label><Button type="submit" disabled={changingPassword}>{changingPassword ? "Đang lưu..." : "Đổi mật khẩu"}</Button></form></CardContent>
           </Card>
           <Card className="border-destructive/30">
             <CardHeader><CardTitle className="flex items-center gap-2 text-destructive"><IconTrash className="h-5 w-5" />Xóa tài khoản</CardTitle><CardDescription>Thao tác này ẩn danh dữ liệu tài khoản và không thể hoàn tác.</CardDescription></CardHeader>
@@ -215,8 +212,8 @@ export function ProfilePage() {
           </Card>
         </section>}
 
-        <Dialog open={deleteOpen} onClose={() => { if (!deleting) { setDeleteOpen(false); setDeleteStatus(""); } }} title="Xóa tài khoản?" description="Dữ liệu cá nhân của bạn sẽ được ẩn danh và không thể khôi phục." className="max-w-md">
-          <form onSubmit={deleteAccount} className="space-y-4"><p className="text-sm text-muted-foreground">Nhập mật khẩu để xác nhận thao tác không thể hoàn tác này.</p><label className="block text-sm font-bold">Mật khẩu<Input autoFocus type="password" autoComplete="current-password" value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} required disabled={deleting} /></label>{deleteStatus ? <p role="alert" className="text-sm font-semibold text-destructive">{deleteStatus}</p> : null}<div className="flex justify-end gap-3"><Button type="button" variant="outline" onClick={() => setDeleteOpen(false)} disabled={deleting}>Hủy</Button><Button type="submit" variant="destructive" disabled={deleting}>{deleting ? "Đang xóa..." : "Xóa vĩnh viễn"}</Button></div></form>
+        <Dialog open={deleteOpen} onClose={() => { if (!deleting) { setDeleteOpen(false); } }} title="Xóa tài khoản?" description="Dữ liệu cá nhân của bạn sẽ được ẩn danh và không thể khôi phục." className="max-w-md">
+          <form onSubmit={deleteAccount} className="space-y-4"><p className="text-sm text-muted-foreground">Nhập mật khẩu để xác nhận thao tác không thể hoàn tác này.</p><label className="block text-sm font-bold">Mật khẩu<Input autoFocus type="password" autoComplete="current-password" value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} required disabled={deleting} /></label><div className="flex justify-end gap-3"><Button type="button" variant="outline" onClick={() => setDeleteOpen(false)} disabled={deleting}>Hủy</Button><Button type="submit" variant="destructive" disabled={deleting}>{deleting ? "Đang xóa..." : "Xóa vĩnh viễn"}</Button></div></form>
         </Dialog>
 
         <Card>

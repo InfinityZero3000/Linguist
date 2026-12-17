@@ -13,10 +13,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { adminCatalog } from '@/lib/api';
 
+const nav = vi.hoisted(() => ({ params: new URLSearchParams(), replace: vi.fn() }));
+
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: vi.fn() }),
+  useRouter: () => ({ replace: nav.replace }),
   usePathname: () => '/flashcards',
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => nav.params,
 }));
 
 vi.mock('@/components/AdminLayout', () => ({
@@ -256,5 +258,33 @@ describe('Flashcard deletion – destructive action confirm', () => {
         expect(confirmSpy).toHaveBeenCalledWith('Delete this flashcard?');
       }
     }
+  });
+});
+
+describe('Flashcards URL sync', () => {
+  it('does not replace the URL when nothing changes (it looped forever)', async () => {
+    nav.replace.mockClear();
+    vi.mocked(adminCatalog.vocabularies).mockResolvedValue(mockPage as never);
+    const { default: FlashcardsPage } = await import('./page');
+    render(<FlashcardsPage />);
+    await screen.findByText('Ephemeral');
+    expect(nav.replace).not.toHaveBeenCalled();
+  });
+});
+
+describe('Flashcards edit meaning', () => {
+  it('shows the saved meaning and sends the edited one', async () => {
+    vi.mocked(adminCatalog.vocabularies).mockResolvedValue(mockPage as never);
+    vi.mocked(adminCatalog.updateVocabulary).mockResolvedValue({ data: mockVocab } as never);
+    const { default: FlashcardsPage } = await import('./page');
+    nav.params = new URLSearchParams('mode=edit&word=1'); // the dialog opens from the URL
+    vi.mocked(adminCatalog.vocabulary).mockResolvedValue(mockVocab as never);
+    render(<FlashcardsPage />);
+    const field = await screen.findByPlaceholderText('Enter meaning...');
+    expect(field).toHaveValue('Lasting for a very short time');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Short lived');
+    await userEvent.click(screen.getByRole('button', { name: /^update$/i }));
+    await waitFor(() => expect(adminCatalog.updateVocabulary).toHaveBeenCalledWith(1, expect.objectContaining({ meaning: 'Short lived' })));
   });
 });

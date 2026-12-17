@@ -53,4 +53,12 @@ describe("AppShell public access", () => {
 
     expect((await screen.findByText("Login form")).parentElement).toHaveClass("app-shell");
   });
+
+  it("renders the sign-in callback without the app navigation", () => {
+    pathname = "/auth/callback";
+    render(<AppShell><p>Finishing sign-in</p></AppShell>);
+    expect(screen.getByText("Finishing sign-in")).toBeInTheDocument();
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    expect(auth.me).not.toHaveBeenCalled();
+  });
 });

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LoginPage } from "./login-page";
 import { auth } from "@/lib/api";
+import { ToastProvider } from "@/components/ui/toast";
 
 const replace = vi.fn();
 const refresh = vi.fn();
@@ -25,7 +26,7 @@ describe("learner login", () => {
 
   it("submits credentials and navigates on success", async () => {
     vi.mocked(auth.login).mockResolvedValue({ id: 1 } as never);
-    render(<LoginPage />);
+    render(<LoginPage />, { wrapper: ToastProvider });
 
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "learner@example.com" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "password" } });
@@ -37,7 +38,7 @@ describe("learner login", () => {
 
   it("shows a transport error", async () => {
     vi.mocked(auth.login).mockRejectedValue(new Error("offline"));
-    render(<LoginPage />);
+    render(<LoginPage />, { wrapper: ToastProvider });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "learner@example.com" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "password" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
@@ -46,14 +47,14 @@ describe("learner login", () => {
 
   it("renders Google login link when NEXT_PUBLIC_GOOGLE_AUTH_ENABLED is true", () => {
     vi.stubEnv("NEXT_PUBLIC_GOOGLE_AUTH_ENABLED", "true");
-    render(<LoginPage />);
+    render(<LoginPage />, { wrapper: ToastProvider });
     const googleLink = screen.getByRole("link", { name: "Tiếp tục với Google" });
     expect(googleLink).toHaveAttribute("href", "/auth/google");
   });
 
   it("displays oauth_error from callback redirect", () => {
     searchParamsString = "oauth_error=role_conflict";
-    render(<LoginPage />);
+    render(<LoginPage />, { wrapper: ToastProvider });
     expect(screen.getByRole("alert")).toHaveTextContent("không thể đăng nhập ở cổng học viên");
   });
 });

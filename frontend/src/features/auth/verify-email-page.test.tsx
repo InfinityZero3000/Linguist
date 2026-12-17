@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { VerifyEmailPage } from "./verify-email-page";
 import { ApiError, auth } from "@/lib/api";
+import { ToastProvider } from "@/components/ui/toast";
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams("email=a%40b.test") }));
 vi.mock("./auth-layout", () => ({ AuthLayout: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
@@ -15,7 +16,7 @@ describe("VerifyEmailPage", () => {
 
   it("resends verification without a payload", async () => {
     vi.mocked(auth.resendVerification).mockResolvedValue({ message: "ok" });
-    render(<VerifyEmailPage />);
+    render(<VerifyEmailPage />, { wrapper: ToastProvider });
     fireEvent.click(screen.getByRole("button", { name: "Gửi lại email xác minh" }));
     await waitFor(() => expect(auth.resendVerification).toHaveBeenCalledWith());
     screen.getByRole("status");
@@ -25,7 +26,7 @@ describe("VerifyEmailPage", () => {
     "shows an error and leaves resend available for retry",
     async (error) => {
       vi.mocked(auth.resendVerification).mockRejectedValue(error);
-      render(<VerifyEmailPage />);
+      render(<VerifyEmailPage />, { wrapper: ToastProvider });
       fireEvent.click(screen.getByRole("button", { name: "Gửi lại email xác minh" }));
       expect(await screen.findByRole("alert")).toHaveTextContent(error instanceof ApiError ? "Session expired" : "Không thể gửi lại");
       fireEvent.click(screen.getByRole("button", { name: "Gửi lại email xác minh" }));

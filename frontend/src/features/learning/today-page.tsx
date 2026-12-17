@@ -7,6 +7,7 @@ import { IconArrowRight, IconBook2, IconBrain, IconClock, IconSchool } from "@ta
 import { api, ApiError, type Enrollment, type LearningPlan } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { useToastState } from "@/components/ui/toast";
 
 function message(reason: unknown) {
   if (reason instanceof ApiError && reason.status === 401) return "Hãy đăng nhập để xem kế hoạch học tập hôm nay.";
@@ -16,13 +17,13 @@ function message(reason: unknown) {
 export function TodayPage() {
   const [plan, setPlan] = useState<LearningPlan | null>(null);
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
-  const [error, setError] = useState("");
+  const [, setError] = useToastState("error");
 
   useEffect(() => {
     Promise.all([api.learningPlan(), api.enrollments()])
       .then(([nextPlan, nextEnrollments]) => { setPlan(nextPlan); setEnrollments(nextEnrollments); })
       .catch((reason) => setError(message(reason)));
-  }, []);
+  }, [setError]);
 
   const counts = (type: string) => plan?.items.filter((item) => item.type === type).length ?? 0;
   return (
@@ -35,7 +36,6 @@ export function TodayPage() {
           <span className="rounded-full bg-white/15 px-4 py-2">{plan?.items.length ?? "…"} hoạt động</span>
         </div>
       </section>
-      {error && <p role="alert" className="rounded-xl border-2 border-red-200 bg-red-50 p-4 text-red-800">{error}</p>}
       <section className="grid gap-4 md:grid-cols-3">
         <Metric icon={IconSchool} label="Giáo viên giao" value={counts("teacher_lesson") + counts("teacher_vocabulary_practice")} tone="bg-amber-100 text-amber-800" />
         <Metric icon={IconBrain} label="FSRS đến hạn" value={counts("fsrs_review")} tone="bg-cyan-100 text-cyan-800" />

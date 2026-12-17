@@ -50,8 +50,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const toast = useCallback((message: string, type: ToastType = "info") => {
     const id = crypto.randomUUID?.() || Math.random().toString(36).slice(2);
-    setToasts((current) => [...current, { id, message, type }].slice(-3));
-    window.setTimeout(() => removeToast(id), 3600);
+    // Không xếp chồng cùng một thông báo (StrictMode chạy effect hai lần, người dùng bấm lại nhiều lần).
+    setToasts((current) => current.some((item) => item.message === message && item.type === type) ? current : [...current, { id, message, type }].slice(-3));
+    window.setTimeout(() => removeToast(id), type === "error" || type === "warning" ? 6000 : 3600);
   }, [removeToast]);
 
   const value = useMemo(() => ({ toast }), [toast]);
@@ -90,7 +91,7 @@ function ToastCard({ toast, onRemove }: { toast: ToastMessage; onRemove: () => v
         "animate-in fade-in slide-in-from-bottom-2 duration-200",
         variants[toast.type]
       )}
-      role="status"
+      role={toast.type === "error" || toast.type === "warning" ? "alert" : "status"}
     >
       <div className="toast-icon mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
         {icons[toast.type]}
@@ -113,4 +114,15 @@ export function useToast() {
     throw new Error("useToast must be used within a ToastProvider");
   }
   return context;
+}
+
+/** Như useState cho một thông báo: gán chuỗi khác rỗng thì hiện popup. Setter thứ ba chỉ lưu, dùng khi trang đã có thẻ lỗi riêng. */
+export function useToastState(type: ToastType = "error") {
+  const { toast } = useToast();
+  const [message, setMessage] = useState("");
+  const show = useCallback((next: string) => {
+    setMessage(next);
+    if (next) toast(next, type);
+  }, [toast, type]);
+  return [message, show, setMessage] as const;
 }

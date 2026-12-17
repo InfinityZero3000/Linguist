@@ -60,6 +60,14 @@ class OperationsApiTest extends TestCase
         $this->assertDatabaseCount('operations_audits', 1, 'mongodb');
     }
 
+    public function test_backup_restore_requires_recent_google_verification(): void
+    {
+        $this->actingAs($this->user('super_admin'));
+        session()->forget('google_admin_reauthenticated');
+
+        $this->postJson('/api/v1/admin/operations/backups/20260101-000000/restore')->assertStatus(428);
+    }
+
     public function test_quota_and_alert_rule_authorize_before_requiring_fresh_google_verification(): void
     {
         $this->seed();

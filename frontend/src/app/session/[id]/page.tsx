@@ -7,6 +7,7 @@ import { api, type Assistance, type LearningSession, type PronunciationAssessmen
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useToastState } from "@/components/ui/toast";
 
 export default function SessionPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
@@ -25,7 +26,7 @@ export default function SessionPage({ params }: { params: Promise<{ id: string }
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [recording, setRecording] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage, setQuietMessage] = useToastState("warning");
   const started = useRef(Date.now());
   const recorder = useRef<MediaRecorder | null>(null);
 
@@ -43,10 +44,10 @@ export default function SessionPage({ params }: { params: Promise<{ id: string }
       started.current = Date.now();
       setState("ready");
     } catch (reason) {
-      setMessage(reason instanceof Error ? reason.message : "Không thể tải hoạt động.");
+      setQuietMessage(reason instanceof Error ? reason.message : "Không thể tải hoạt động.");
       setState("error");
     }
-  }, [sessionId]);
+  }, [sessionId, setMessage, setQuietMessage]);
 
   useEffect(() => { void loadActivity(); }, [loadActivity]);
   const activity = session?.activity;
@@ -158,14 +159,13 @@ export default function SessionPage({ params }: { params: Promise<{ id: string }
 
   if (state === "loading") return <Status text="Đang tải hoạt động tiếp theo…" />;
   if (state === "error") return <Status text={message} action={<Button onClick={loadActivity}><IconRefresh className="h-5 w-5" />Thử lại</Button>} />;
-  if (!activity) return <Card className="mx-auto max-w-2xl p-10 text-center"><h2 className="font-display text-3xl font-bold">Bạn đã hoàn tất mọi hoạt động</h2><p className="mt-2 text-muted-foreground">Xem tổng kết để lưu tiến độ lesson.</p>{message && <p role="alert" className="mt-4 text-red-700">{message}</p>}<Button className="mt-6" onClick={finish} disabled={finishing}>{finishing ? "Đang lưu…" : "Hoàn tất & xem tổng kết"}</Button></Card>;
+  if (!activity) return <Card className="mx-auto max-w-2xl p-10 text-center"><h2 className="font-display text-3xl font-bold">Bạn đã hoàn tất mọi hoạt động</h2><p className="mt-2 text-muted-foreground">Xem tổng kết để lưu tiến độ lesson.</p><Button className="mt-6" onClick={finish} disabled={finishing}>{finishing ? "Đang lưu…" : "Hoàn tất & xem tổng kết"}</Button></Card>;
 
   const progress = session?.progress ?? { completed: 0, total: 1 };
   const percent = progress.total ? Math.round((progress.completed / progress.total) * 100) : 0;
   return <div className="mx-auto max-w-3xl space-y-5">
     <header className="flex items-end justify-between gap-4"><div><p className="font-bold uppercase tracking-wider text-primary">Focused session</p><h2 className="font-display text-3xl font-bold">Nhớ lại chủ động</h2></div><span className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-primary tabular-nums">{progress.completed + 1}/{progress.total}</span></header>
     <div role="progressbar" aria-label="Tiến độ phiên học" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="h-3 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-gradient-to-r from-primary to-emerald-500 transition-[width]" style={{ width: `${percent}%` }} /></div>
-    {message && <p role="status" aria-live="polite" className="rounded-xl border-2 border-amber-200 bg-amber-50 p-4 text-amber-900">{message}</p>}
     <Card className="p-7 md:p-10">
       <div className="flex items-start justify-between gap-4"><div className="min-w-0"><p className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Dịch sang tiếng Việt</p><p className="mt-6 break-words font-display text-5xl font-bold">{activity.word}</p></div><button type="button" onClick={playAudio} disabled={listening} aria-label={`Phát âm ${activity.word}`} className="rounded-2xl bg-accent p-3 text-primary hover:bg-primary/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50"><IconVolume aria-hidden="true" /></button></div>
       <label className="mt-12 block font-bold" htmlFor="answer">Câu trả lời</label>

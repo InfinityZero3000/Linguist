@@ -121,7 +121,7 @@ export const api = {
       `/api/v1/vocabulary${toQuery({ search, page, per_page: perPage, topic_id: topicId, saved: saved ? 1 : undefined })}`
     ),
   vocabularySearch: ({ q, page = 1, limit = 24, topicId, tags }: { q: string; page?: number; limit?: number; topicId?: number; tags?: string }) =>
-    request<Envelope<VocabularySearchHit[]> & { meta: { total: number; page: number; limit: number; source: "elasticsearch" | "mongodb" | string } }>(
+    request<Envelope<VocabularySearchHit[]> & { meta: { total: number; page: number; limit: number } }>(
       `/api/v1/vocabulary/search${toQuery({ q, page, limit, topic_id: topicId, tags })}`
     ),
   vocabularySuggest: (q: string) => apiRequest<VocabularySuggestion[]>(`/api/v1/vocabulary/suggest${toQuery({ q })}`),
@@ -295,7 +295,7 @@ export type SupervisedProgress = { id: number; lesson_id: number; completed_at: 
 export type CourseProgress = { course: { id: number; title: string }; progress_percent: number; completed_lessons: number; total_lessons: number };
 export type CatalogTopic = { id: number; name: string; slug?: string };
 export type VocabularyItem = { type: "vocabulary"; id: number; external_id?: string; word: string; meaning: string; definition?: string; translation?: Record<string, string>; pronunciation?: string; part_of_speech?: string; difficulty_level?: string; tags?: string[]; external_audio_url?: string; image_url?: string; audio_url?: string; example?: string; topic?: { id: number; name: string } | null; lesson?: { id: number; title: string } | null; is_bookmarked: boolean };
-export type VocabularySearchHit = VocabularyItem & { score?: number | null; highlight?: Record<string, string[]> };
+export type VocabularySearchHit = VocabularyItem;
 export type VocabularySuggestion = { id: number; word: string; meaning: string };
 export type LeaderboardEntry = { rank: number; user_id: number; name: string | null; score: number };
 export type WeeklyLeaderboard = { week: string; top: LeaderboardEntry[]; daily_active_users: number };

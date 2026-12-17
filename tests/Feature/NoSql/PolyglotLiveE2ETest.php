@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\NoSql;
 
-use App\Models\Bookmark;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\LearningAssistanceResult;
@@ -17,7 +16,6 @@ use Database\Seeders\CatalogSeeder;
 use Database\Seeders\LessonQuizSeeder;
 use Database\Seeders\MongoSeeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -28,7 +26,6 @@ use Throwable;
  * - MongoDB 8 (Replica Set rs0)
  * - Redis 8 (ZSET Leaderboard + HyperLogLog DAU + Health ping)
  * - Neo4j 5 (Bolt protocol: nosql:sync-graph + Cypher traversal /lessons/{id}/path)
- * - Elasticsearch 8 (REST: nosql:index-search --fresh + Fuzzy search + Edge-Ngram suggest)
  */
 class PolyglotLiveE2ETest extends TestCase
 {
@@ -38,7 +35,7 @@ class PolyglotLiveE2ETest extends TestCase
 
         $requireLive = (bool) env('NOSQL_LIVE_E2E', false);
         if (! $requireLive && ! $this->allAuxiliaryStoresReachable()) {
-            $this->markTestSkipped('Đặt NOSQL_LIVE_E2E=1 (cùng Redis, Neo4j, Elasticsearch đang chạy) để chạy kiểm thử E2E 4 CSDL thật.');
+            $this->markTestSkipped('Đặt NOSQL_LIVE_E2E=1 (cùng Redis, Neo4j đang chạy) để chạy kiểm thử E2E 4 CSDL thật.');
         }
     }
 
@@ -46,10 +43,6 @@ class PolyglotLiveE2ETest extends TestCase
     {
         try {
             Redis::connection()->command('ping');
-            $esHost = rtrim((string) config('services.elasticsearch.host'), '/');
-            if (! Http::timeout(2)->connectTimeout(1)->get($esHost.'/_cluster/health')->successful()) {
-                return false;
-            }
             if (app(GraphSyncService::class)->lessonPath(0) === null) {
                 return false;
             }
@@ -146,45 +139,6 @@ class PolyglotLiveE2ETest extends TestCase
         $relatedWords = collect($l2Path->json('data.related_vocabulary'))->pluck('word')->all();
         $this->assertContains('apple', $relatedWords);
         $this->assertContains('bread', $relatedWords);
-    }
-
-    public function test_live_e2e_elasticsearch_index_fuzzy_search_autocomplete_and_mongo_truth_reconciliation(): void
-    {
-        $this->seed([CatalogSeeder::class, LessonQuizSeeder::class, MongoSeeder::class]);
-
-        $this->artisan('nosql:index-search', ['--fresh' => true])->assertSuccessful();
-
-        $learner = User::factory()->create(['role_id' => Role::where('slug', 'learner')->value('id')]);
-        $apple = Vocabulary::where('word', 'apple')->firstOrFail();
-        Bookmark::create([
-            'user_id' => $learner->id,
-            'vocabulary_id' => $apple->id,
-            'bookmark_type' => 'vocabulary',
-        ]);
-
-        // 1) Tìm kiếm mờ (sai chính tả "aple") + lọc theo tag "fruit" trên Elasticsearch thật
-        $searchRes = $this->actingAs($learner)
-            ->getJson('/api/v1/vocabulary/search?q=aple&tags=fruit')
-            ->assertOk()
-            ->assertJsonPath('meta.source', 'elasticsearch');
-
-        $hits = collect($searchRes->json('data'));
-        $appleHit = $hits->firstWhere('id', $apple->id);
-        $this->assertNotNull($appleHit, 'Elasticsearch fuzzy search phải tìm thấy apple khi gõ aple');
-        $this->assertTrue($appleHit['is_bookmarked']);
-        $this->assertSame('Food', $appleHit['topic']['name'] ?? null);
-
-        // 2) Gợi ý autocomplete edge-ngram khi gõ "ap" trên Elasticsearch thật
-        $suggestRes = $this->getJson('/api/v1/vocabulary/suggest?q=ap')->assertOk();
-        $suggestedWords = collect($suggestRes->json('data'))->pluck('word')->all();
-        $this->assertContains('apple', $suggestedWords);
-        $this->assertContains('application', $suggestedWords);
-        $this->assertContains('apricot', $suggestedWords);
-
-        // 3) Xoá "apricot" ở MongoDB (chưa re-index ES): kết quả trả về phải lọc bỏ ngay lập tức
-        Vocabulary::where('word', 'apricot')->first()?->delete();
-        $afterDeleteSuggest = collect($this->getJson('/api/v1/vocabulary/suggest?q=ap')->json('data'))->pluck('word')->all();
-        $this->assertNotContains('apricot', $afterDeleteSuggest);
     }
 
     public function test_live_e2e_health_check_and_mongo_lookup_aggregation(): void

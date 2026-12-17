@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OAuthCallbackPage } from "./oauth-callback-page";
@@ -39,5 +40,12 @@ describe("OAuthCallbackPage", () => {
     vi.mocked(auth.me).mockRejectedValue(new Error("unauthenticated"));
     render(<OAuthCallbackPage />);
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/login?oauth_error=session_failed"));
+  });
+
+  it("still redirects when React runs the effect twice (dev StrictMode)", async () => {
+    query = "next=%2Fprofile";
+    vi.mocked(auth.me).mockResolvedValue({ id: 1 } as never);
+    render(<StrictMode><OAuthCallbackPage /></StrictMode>);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/profile"));
   });
 });

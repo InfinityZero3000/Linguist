@@ -1106,7 +1106,7 @@ paths:
         "419": { $ref: "#/components/responses/CsrfError" }
   /api/v1/vocabulary/search:
     get:
-      summary: Search vocabulary (Elasticsearch fuzzy, MongoDB fallback)
+      summary: Search vocabulary (MongoDB substring match)
       operationId: vocabularySearch
       security: []
       parameters:
@@ -1123,7 +1123,7 @@ paths:
         "422": { $ref: "#/components/responses/ValidationError" }
   /api/v1/vocabulary/suggest:
     get:
-      summary: Autocomplete vocabulary suggestions (Elasticsearch edge-ngram)
+      summary: Autocomplete vocabulary suggestions (MongoDB prefix match)
       operationId: vocabularySuggest
       security: []
       parameters:

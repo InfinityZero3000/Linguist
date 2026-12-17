@@ -15,7 +15,7 @@ import { CatLoader } from "@/components/ui/cat-loader";
 import { NotificationWidget } from "@/components/layout/notifications";
 import { ApiError, auth, fetchCapabilities, type CapabilitiesMap } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { isProtectedPath, loginHref } from "@/features/auth/route-policy";
+import { isAuthPath, isProtectedPath, loginHref } from "@/features/auth/route-policy";
 import type { AppUser } from "@/types/api";
 
 const nav = [
@@ -43,7 +43,6 @@ const titles: Record<string, string> = {
   "/progress": "Progress",
   "/profile": "Profile"
 };
-const authRoutes = new Set(["/login", "/register", "/forgot-password", "/reset-password", "/verify-email"]);
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -53,7 +52,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [authChecked, setAuthChecked] = useState(false);
   const [authError, setAuthError] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const isAuthRoute = authRoutes.has(pathname);
+  const isAuthRoute = isAuthPath(pathname);
   const protectedRoute = isProtectedPath(pathname);
 
   const pageTitle = useMemo(() => titles[pathname] || "FSRSpring", [pathname]);
