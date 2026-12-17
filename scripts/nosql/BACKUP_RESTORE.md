@@ -12,7 +12,9 @@ Tất cả script chạy trên host, dùng `docker compose exec` (cần `docker 
 | Import | `scripts/nosql/import.sh exports/learning_events.jsonl learning_events_copy` (upsert, chạy lại không nhân đôi) | `mongoimport --mode=upsert` |
 
 Restore Redis: `docker compose stop redis`, chép `redis-dump.rdb` vào volume `/data/dump.rdb`, `docker compose start redis`.
-Trên nhánh phân vai, cần dump Neo4j để giữ ghi chú và tạo snapshot Elasticsearch cho hai index *_admin_preferences và *_admin_reads. Script chưa tạo snapshot Elasticsearch. Giữ cùng bản sao MongoDB để đối chiếu ID. Sau khi phục hồi, chạy nosql:index-search --fresh, nosql:sync-graph và nosql:sync-roles để dựng lại các bản chiếu.
+Ghi chú can thiệp của giáo viên lưu gốc trên Neo4j, nên cần dump Neo4j cùng lúc với MongoDB để đối chiếu được ID. Sau khi phục hồi, chạy `php artisan nosql:sync-graph` và `php artisan nosql:sync-roles` để dựng lại các bản chiếu.
+
+Cassandra không được backup: bảng `learning_events_by_user` là bản sao của `learning_events` trong MongoDB. Dựng lại sau khi phục hồi MongoDB bằng `php artisan nosql:sync-cassandra --fresh`.
 
 Kiểm chứng (2026-11-24, mongo:8 + redis:8 qua compose): backup 50 document → restore vào DB `_restore` đủ 50, checksum OK;
 export JSONL/CSV 50 bản ghi; import 50 document vào collection mới.

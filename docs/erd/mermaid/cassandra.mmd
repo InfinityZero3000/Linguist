@@ -1,0 +1,13 @@
+erDiagram
+    learning_events_by_user {
+        bigint user_id PK "partition key"
+        text event_month PK "partition key, YYYY-MM"
+        timestamp occurred_at PK "clustering, DESC"
+        bigint id PK "clustering, DESC"
+        bigint learning_session_id
+        text event_type
+        boolean is_correct
+        int hint_level
+        float pronunciation_score
+        int duration_ms
+    }

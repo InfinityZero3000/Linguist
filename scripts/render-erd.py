@@ -17,7 +17,7 @@ DIAGRAMS = {
                 'mongodb-admin', 'mongodb-support'],
     'redis': ['redis'],
     'neo4j': ['neo4j'],
-    'elasticsearch': ['elasticsearch'],
+    'cassandra': ['cassandra'],
 }
 
 

@@ -1,13 +1,13 @@
 # Kiến trúc hệ thống
 
-Cập nhật: 26/11/2026 (bỏ MySQL, chuyển sang MongoDB — thiết kế CSDL ở tài liệu đồ án cục bộ `docs/nosql/`).
+Cập nhật: 17/12/2026 (MongoDB, Redis, Neo4j, Cassandra; đã bỏ MySQL và Elasticsearch).
 
 ```text
 Learner Next.js ─┐
                  ├─ same-origin /api rewrite ─ Laravel ─ MongoDB (dữ liệu chính, replica set)
 Admin Next.js ───┘                              ├─ Redis session/cache/queue, leaderboard
-                                                ├─ Neo4j lộ trình học (dựng lại từ MongoDB)
-                                                ├─ Elasticsearch tìm từ vựng (dựng lại từ MongoDB)
+                                                ├─ Neo4j lộ trình học, giám sát giáo viên
+                                                ├─ Cassandra dòng sự kiện học (bản sao từ MongoDB)
                                                 └─ LexiLingo backend/AI
 ```
 
@@ -24,6 +24,10 @@ Admin Next.js ───┘                              ├─ Redis session/cac
   quota, alert rule, audit và teacher scope. Backend luôn kiểm tra capability,
   không dựa vào việc ẩn menu.
 
-Chi tiết thiết kế lưu trữ đa mô hình nằm tại
-[`nosql/SCHEMA.md`](nosql/SCHEMA.md); cấu hình production nằm tại
+- Tìm từ vựng chạy trực tiếp trên MongoDB.
+- Redis giữ session, cache và queue nên bắt buộc phải chạy. Neo4j hoặc
+  Cassandra dừng thì API dùng MongoDB hoặc trả `unavailable`.
+
+Chi tiết lưu trữ đa mô hình: [`erd/README.md`](erd/README.md) và
+[`role-stores.md`](role-stores.md); cấu hình production:
 [`PRODUCTION_ENV.md`](PRODUCTION_ENV.md).

@@ -10,33 +10,33 @@
 | **1.0** | 2026-10-16 | Nhóm phát triển | Khởi tạo tài liệu SRS từ rà soát mã nguồn hệ thống ban đầu. |
 | **2.0** | 2026-11-29 | Nhóm phát triển | Chuyển đổi sang kiến trúc Polyglot Persistence (MongoDB 8, Redis 8, Neo4j 5, Elasticsearch 8). |
 | **3.0** | 2026-12-13 | Nhóm phát triển | Cập nhật toàn diện theo hệ thống hiện hành: bổ sung **Apache Cassandra 5.0** (Wide-Column lưu `learning_events_by_user`), phân kho theo vai trò (`TeacherGraph` trên Neo4j, `AdminStore` trên Elasticsearch), thông báo thời gian thực SSE qua Redis (`RealtimeNotificationService`), chuẩn hóa theo khung IEEE 830 / ISO/IEC/IEEE 29148 & mẫu đồ án NoSQL (3V, Access Patterns, Ma trận truy vết). |
+| **3.1** | 2026-12-17 | Nhóm phát triển | Bỏ Elasticsearch: tìm từ vựng và dữ liệu quản trị (tùy chọn, trạng thái đã đọc, audit) chạy trên MongoDB. Hệ thống còn 4 CSDL NoSQL. |
 
 ---
 
 ## 1. GIỚI THIỆU
 
 ### 1.1. Mục đích tài liệu
-Tài liệu Đặc tả Yêu cầu Phần mềm (**Software Requirements Specification — SRS**) phiên bản **3.0** định nghĩa đầy đủ các yêu cầu nghiệp vụ, yêu cầu chức năng, mô hình hóa quy trình/chức năng, yêu cầu phi chức năng, đặc tính dữ liệu NoSQL (3V), mẫu truy cập dữ liệu (**Access Patterns**), giao diện tích hợp và ma trận truy vết của **Hệ thống Học tiếng Anh Trực tuyến (PHP Learning English Web / LexiLingo Platform)**.
+Tài liệu Đặc tả Yêu cầu Phần mềm (**Software Requirements Specification — SRS**) phiên bản **3.1** định nghĩa đầy đủ các yêu cầu nghiệp vụ, yêu cầu chức năng, mô hình hóa quy trình/chức năng, yêu cầu phi chức năng, đặc tính dữ liệu NoSQL (3V), mẫu truy cập dữ liệu (**Access Patterns**), giao diện tích hợp và ma trận truy vết của **Hệ thống Học tiếng Anh Trực tuyến (PHP Learning English Web / LexiLingo Platform)**.
 
 ### 1.2. Đối tượng đọc
 - **Nhóm phát triển (Backend, Frontend, Data/NoSQL)**: Căn cứ thiết kế API, cấu trúc dữ liệu đa mô hình và đồng bộ giữa các CSDL.
 - **Nhóm kiểm thử (QA/Tester)**: Căn cứ xây dựng kịch bản kiểm thử đơn vị, tích hợp, E2E đa CSDL và benchmark hiệu năng.
-- **Giảng viên hướng dẫn / Hội đồng đánh giá**: Đối chiếu yêu cầu nghiệp vụ với thiết kế và triển khai thực tế trên 5 hệ quản trị CSDL NoSQL.
+- **Giảng viên hướng dẫn / Hội đồng đánh giá**: Đối chiếu yêu cầu nghiệp vụ với thiết kế và triển khai thực tế trên 4 hệ quản trị CSDL NoSQL.
 
 ### 1.3. Phạm vi sản phẩm
-Hệ thống cung cấp nền tảng học tiếng Anh trực tuyến có giám sát (**Supervised English Learning**), gồm 3 thành phần ứng dụng và 5 hệ quản trị CSDL NoSQL chuyên biệt:
+Hệ thống cung cấp nền tảng học tiếng Anh trực tuyến có giám sát (**Supervised English Learning**), gồm 3 thành phần ứng dụng và 4 hệ quản trị CSDL NoSQL chuyên biệt:
 
 1. **Learner Web App (`frontend/` — Next.js 16, React 19, TypeScript, Tailwind CSS 4)**:
-   - Duyệt danh mục khóa học, chủ đề, lộ trình bài học tiên quyết; tra cứu từ vựng mờ & gợi ý tức thì; học theo phiên, ôn tập lặp lại ngắt quãng **FSRS-6**, làm **Lesson Quiz** & **Vocabulary Quiz**, luyện nghe YouTube Shadowing & chấm phát âm AI, giải thích lỗi **TraceCAG**, xem bảng xếp hạng tuần và nhận thông báo thời gian thực (SSE).
+   - Duyệt danh mục khóa học, chủ đề, lộ trình bài học tiên quyết; tìm từ vựng & gợi ý khi gõ; học theo phiên, ôn tập lặp lại ngắt quãng **FSRS-6**, làm **Lesson Quiz** & **Vocabulary Quiz**, luyện nghe YouTube Shadowing & chấm phát âm AI, giải thích lỗi **TraceCAG**, xem bảng xếp hạng tuần và nhận thông báo thời gian thực (SSE).
 2. **Admin & Teacher Control Center (`admin-frontend/` — Next.js 16, React 19, TypeScript, Tailwind CSS 4)**:
    - **Giáo viên (`teacher`)**: Theo dõi học viên thuộc phạm vi phụ trách, xem bằng chứng học tập, xử lý cảnh báo giám sát (`supervision_alerts`), giao bài tập hỗ trợ (`assignments`) và ghi chú can thiệp (`intervention_notes`).
    - **Quản trị viên (`admin`) & Siêu quản trị (`super_admin`)**: Quản trị danh mục (Level, Category, Course, Unit, Lesson, Topic, Vocabulary, Deck, Quiz), nhập liệu catalog từ file (XLSX/PDF) theo quy trình 2 pha (Stage → Review → Apply), quản lý người dùng & phân công giáo viên, cấu hình hạn ngạch AI (`quota_policies`), luật cảnh báo (`alert_rules`), sao lưu/khôi phục và tra cứu nhật ký kiểm toán hợp nhất.
 3. **Core API & Polyglot Data Layer (`app/` — Laravel 13 / PHP 8.5)**:
-   - **MongoDB 8 (`replicaSet=rs0`)**: CSDL **chính (Single Source of Truth)** lưu trữ dữ liệu người dùng, catalog, học tập, giao dịch ACID và nhật ký gốc.
+   - **MongoDB 8 (`replicaSet=rs0`)**: CSDL **chính (Single Source of Truth)** lưu trữ dữ liệu người dùng, catalog, học tập, giao dịch ACID và nhật ký gốc; phục vụ tìm từ vựng và dữ liệu quản trị.
    - **Redis 8**: Key-Value In-Memory cho Session, Cache, Queue, bảng xếp hạng tuần (`ZSET`), đếm người dùng hoạt động theo ngày (`HyperLogLog`) và kênh thông báo thời gian thực (`List` + `Pub/Sub` cho SSE).
    - **Neo4j 5 Community**: Property Graph lưu đồ thị lộ trình bài học tiên quyết (`Course → Unit → Lesson → Vocabulary → Topic`) và mạng lưới giám sát giáo viên – học viên – ghi chú can thiệp (`Teacher → Learner`, `InterventionNote`).
    - **Apache Cassandra 5.0**: Wide-Column Store lưu chuỗi sự kiện học tập phân vùng theo `(user_id, event_month)` qua giao thức nhị phân CQL v4 (TCP 9042).
-   - **Elasticsearch 8.15**: Search Engine & Analytics phục vụ tìm kiếm từ vựng mờ/gợi ý tiền tố (`vocabularies`) và kho dữ liệu quản trị (`english_learning_admin_preferences`, `english_learning_admin_reads`, `english_learning_admin_audits`).
 
 ### 1.4. Định nghĩa & Từ viết tắt
 
@@ -44,20 +44,19 @@ Hệ thống cung cấp nền tảng học tiếng Anh trực tuyến có giám 
 |---|---|
 | **Polyglot Persistence** | Kiến trúc lưu trữ đa mô hình: phối hợp nhiều CSDL NoSQL khác nhau trong cùng hệ thống, mỗi CSDL giải quyết nhóm bài toán phù hợp nhất. |
 | **Single Source of Truth** | Nguồn sự thật duy nhất — thuộc về **MongoDB 8**, nơi giữ bản ghi gốc và cấp phát `_id` số nguyên qua collection `counters`. |
-| **Graceful Degradation** | Cơ chế suy giảm duyên dáng: khi store phụ (Elasticsearch, Neo4j, Redis, Cassandra) gián đoạn, hệ thống chuyển về MongoDB hoặc trả trạng thái rỗng có kiểm soát thay vì sập toàn bộ API. |
+| **Graceful Degradation** | Cơ chế suy giảm duyên dáng: khi store phụ (Neo4j, Cassandra, bảng xếp hạng Redis) gián đoạn, hệ thống chuyển về MongoDB hoặc trả trạng thái rỗng có kiểm soát thay vì sập toàn bộ API. |
 | **FSRS-6** | Free Spaced Repetition Scheduler v6 — thuật toán lập lịch ôn tập thẻ từ vựng theo mô hình trí nhớ DSR (Difficulty, Stability, Retrievability). |
 | **TraceCAG** | Dịch vụ AI bên ngoài (LexiLingo) phân tích lỗi trả lời của người học và sinh gợi ý sư phạm theo ngữ cảnh. |
 | **ZSET / HyperLogLog** | Cấu trúc Redis Sorted Set (bảng xếp hạng tuần $O(\log N)$) và cấu trúc xác suất HyperLogLog (đếm DAU với ~12 KB bộ nhớ, sai số ~0.81%). |
-| **Edge N-Gram** | Bộ phân tách tiền tố (2..15 ký tự) trong Elasticsearch giúp gợi ý từ vựng ngay khi người dùng gõ. |
 | **CQL v4** | Cassandra Query Language phiên bản 4 (giao thức nhị phân qua TCP 9042). |
 | **AP (Access Pattern)** | Mẫu truy cập dữ liệu mô tả câu hỏi nghiệp vụ đặt lên tầng lưu trữ trước khi thiết kế schema vật lý. |
 
 ### 1.5. Tài liệu tham chiếu
-- [README.md](file:///Users/nguyenhuuthang/Documents/RepoGitHub/PHP_Learning-English-Web/README.md) — Hướng dẫn cài đặt, Docker Compose và các lệnh đồng bộ NoSQL.
-- [docs/architecture.md](file:///Users/nguyenhuuthang/Documents/RepoGitHub/PHP_Learning-English-Web/docs/architecture.md) — Kiến trúc tổng thể Laravel + Next.js + Polyglot.
-- [docs/role-stores.md](file:///Users/nguyenhuuthang/Documents/RepoGitHub/PHP_Learning-English-Web/docs/role-stores.md) — Phân kho dữ liệu theo vai trò (MongoDB, Neo4j, Elasticsearch, Redis).
-- [docs/nosql/SCHEMA.md](file:///Users/nguyenhuuthang/Documents/RepoGitHub/PHP_Learning-English-Web/docs/nosql/SCHEMA.md) — Quy ước `_id`, Partial Unique Index, `CascadesDeletes` và đánh đổi NoSQL.
-- [routes/spa.php](file:///Users/nguyenhuuthang/Documents/RepoGitHub/PHP_Learning-English-Web/routes/spa.php) — Danh sách API v1 sử dụng session/CSRF.
+- [README.md](../README.md) — Hướng dẫn cài đặt, Docker Compose và các lệnh đồng bộ NoSQL.
+- [architecture.md](architecture.md) — Kiến trúc tổng thể Laravel + Next.js + Polyglot.
+- [role-stores.md](role-stores.md) — Phân kho dữ liệu theo vai trò (MongoDB, Neo4j, Redis).
+- [erd/README.md](erd/README.md) — Sơ đồ dữ liệu của MongoDB, Redis, Neo4j và Cassandra.
+- [routes/spa.php](../routes/spa.php) — Danh sách API v1 sử dụng session/CSRF.
 
 ---
 
@@ -84,7 +83,6 @@ flowchart TB
         RDS[("Redis 8\nSession · Cache · Queue\nZSET · HLL · SSE")]
         N4J[("Neo4j 5\nLesson Path Graph\nTeacher Supervision Graph")]
         CAS[("Apache Cassandra 5.0\nlearning_events_by_user\n(Wide-Column)")]
-        ES[("Elasticsearch 8.15\nvocabularies & Admin Indexes")]
     end
 
     EXT["Dịch vụ Ngoài\nGoogle/Facebook OAuth · LexiLingo AI · YouTube"]
@@ -97,7 +95,6 @@ flowchart TB
     API <-->|Session / Cache / ZSET / HLL / PubSub| RDS
     API <-->|Bolt Cypher| N4J
     API <-->|CQL v4 TCP 9042| CAS
-    API <-->|HTTP REST _search / _bulk| ES
     API <-->|Server-to-Server HTTPS| EXT
 ```
 
@@ -110,18 +107,18 @@ Hệ thống áp dụng mô hình **4 vai trò cố định** (`roles.slug`) k�
 | **Học viên** | `learner` | Ghi danh khóa học, học theo lộ trình cá nhân, làm Lesson/Vocabulary Quiz, ôn thẻ từ vựng **FSRS-6**, luyện nghe YouTube & chấm phát âm AI, dùng TraceCAG, xem bảng xếp hạng tuần, nhận thông báo SSE, nhập từ vựng cá nhân. |
 | **Giáo viên** | `teacher` | Chỉ truy cập học viên được phân công (`teacher_assignments`): xem tiến độ, bằng chứng học tập (`learning_events`), xử lý cảnh báo giám sát (`supervision_alerts`), giao bài tập hỗ trợ (`assignments`), viết ghi chú can thiệp (`intervention_notes` lưu gốc trên Neo4j). |
 | **Quản trị viên** | `admin` | Đăng nhập bắt buộc qua **Google OAuth nội bộ** (`google.admin`); quản trị danh mục học liệu, tải lên & chạy import file catalog, quản lý người dùng (tạo, khóa/mở khóa, xóa có kiểm tra ràng buộc `RESTRICT`), xem thống kê học tập & xuất CSV. |
-| **Siêu quản trị** | `super_admin` | Kế thừa toàn bộ quyền `admin`; có thêm quyền duyệt & áp dụng import catalog (`apply`), phân công Giáo viên – Học viên, đổi vai trò người dùng, cấu hình `quota_policies` & `alert_rules`, kiểm tra sức khỏe dịch vụ (`service-probes`), sao lưu/khôi phục MongoDB và tra cứu audit hợp nhất. |
+| **Siêu quản trị** | `super_admin` | Kế thừa toàn bộ quyền `admin`; có thêm quyền duyệt & áp dụng import catalog (`apply`), phân công Giáo viên – Học viên, đổi vai trò người dùng, cấu hình `quota_policies` & `alert_rules`, kiểm tra sức khỏe dịch vụ AI (`service-probes`), sao lưu/khôi phục MongoDB và tra cứu audit hợp nhất. |
 
 ### 2.3. Ràng buộc hệ thống
 - **Ràng buộc bảo mật**: Hai ứng dụng Next.js giao tiếp qua proxy `/api/v1` cùng origin, sử dụng Laravel Session cookie + CSRF (`X-XSRF-TOKEN`), **không dùng Bearer token** trên trình duyệt và không giữ secret của LexiLingo ở frontend.
 - **Ràng buộc triển khai NoSQL**:
   - MongoDB bắt buộc chạy chế độ **Replica Set (`rs0`)** để hỗ trợ Multi-Document ACID Transactions và cơ chế khóa `lockForUpdate` (write-touch).
-  - Môi trường Docker local giới hạn bộ nhớ các container (MongoDB 768 MB, Elasticsearch 1536 MB, Kibana 1024 MB, Neo4j 1024 MB, Cassandra 1280 MB, Redis 256 MB).
-  - Trên môi trường Production (Fly.io), khi không chạy Neo4j/Elasticsearch/Cassandra, hệ thống phải tự động fallback an toàn về MongoDB hoặc trả `unavailable`.
+  - Môi trường Docker local giới hạn bộ nhớ các container (MongoDB 768 MB, Neo4j 1024 MB, Cassandra 1280 MB, Redis 256 MB).
+  - Trên môi trường Production (Fly.io), khi không chạy Neo4j/Cassandra, hệ thống phải tự động fallback an toàn về MongoDB hoặc trả `unavailable`.
 
 ### 2.4. Giả định & Phụ thuộc
 - Dịch vụ **LexiLingo AI** (dịch, TTS, STT, chấm phát âm, TraceCAG) hoạt động qua HTTP server-to-server với timeout và rate-limit (`throttle:20,1`).
-- Service `queue` (`php artisan queue:work redis`) và `scheduler` (`php artisan schedule:work`) phải chạy nền để xử lý import bất đồng bộ, đánh giá luật cảnh báo (`supervision:evaluate`) và đồng bộ định kỳ sang Neo4j/Elasticsearch.
+- Service `queue` (`php artisan queue:work redis`) và `scheduler` (`php artisan schedule:work`) phải chạy nền để xử lý import bất đồng bộ, đánh giá luật cảnh báo (`supervision:evaluate`) và đồng bộ định kỳ sang Neo4j/Cassandra.
 
 ---
 
@@ -135,7 +132,7 @@ Hệ thống áp dụng mô hình **4 vai trò cố định** (`roles.slug`) k�
 | **FR-02** | Đăng nhập OAuth & Cổng Admin Google | Guest, Admin | OAuth Google/Facebook cho học viên; cổng `google.admin` bắt buộc email thuộc whitelist cho Admin/Super Admin. | Cao | AP-01 |
 | **FR-03** | Quản lý hồ sơ & Ẩn danh hóa tài khoản | Learner | Cập nhật thông tin cá nhân, đổi mật khẩu, tự xóa/ẩn danh hóa tài khoản (`AnonymizeAccount`). | Trung bình | AP-01 |
 | **FR-04** | Duyệt danh mục khóa học đã xuất bản | Guest, Learner | Xem danh sách chủ đề, danh mục, khóa học, chương (unit), bài học (lesson) ở trạng thái `published` (cache Redis). | Cao | AP-02 |
-| **FR-05** | Tìm kiếm từ vựng mờ & Gợi ý tiền tố | Guest, Learner | Tìm từ vựng chịu lỗi chính tả (`fuzziness: AUTO`), highlight từ khóa và autocomplete `edge_ngram` qua Elasticsearch (fallback MongoDB). | Cao | AP-03 |
+| **FR-05** | Tìm kiếm từ vựng & Gợi ý khi gõ | Guest, Learner | Tìm theo chuỗi con trong `word`, `meaning`, `definition` (không phân biệt hoa thường, không sửa lỗi chính tả), lọc theo chủ đề/bài học/từ loại/độ khó/tag; gợi ý các từ bắt đầu bằng chuỗi đã gõ. | Cao | AP-03 |
 | **FR-06** | Xem đồ thị lộ trình bài học tiên quyết | Learner | Truy vấn chuỗi bài học tiên quyết đệ quy (`REQUIRES*`) và từ vựng đồng chủ đề (`TEACHES` / `IN_TOPIC`) từ Neo4j, đối chiếu trạng thái `published` trên MongoDB. | Trung bình | AP-04 |
 | **FR-07** | Ghi danh khóa học & Lập kế hoạch học | Learner | Ghi danh khóa học (`enrollments`), nhận lộ trình học đề xuất (`learning/plan`) và danh sách bài tập được giao. | Cao | AP-05 |
 | **FR-08** | Phiên học tương tác & Ghi nhận sự kiện | Learner | Tạo/tiếp tục phiên học (`learning_sessions`), ghi nhận sự kiện trả lời/gợi ý (`learning_events` với idempotency `request_id`) vào MongoDB và đồng bộ Cassandra. | Cao | AP-06, AP-07 |
@@ -156,9 +153,9 @@ Hệ thống áp dụng mô hình **4 vai trò cố định** (`roles.slug`) k�
 | **FR-23** | Nhập liệu Catalog từ File theo quy trình 2 pha | Admin, Super Admin | Admin tải file XLSX/PDF tạo `admin_import_runs` (Queue Redis xử lý thành `staged_items`); Super Admin xem xét và bấm `apply` để ghi vào catalog chính. | Cao | AP-16 |
 | **FR-24** | Quản lý người dùng & Phân công giáo viên | Admin, Super Admin | Tạo, khóa/mở khóa, xóa người dùng (`RESTRICT`); Super Admin đổi vai trò và gán/hủy phân công Giáo viên – Học viên (đồng bộ `TeacherGraph`). | Cao | AP-17 |
 | **FR-25** | Thống kê học tập & Xuất báo cáo CSV | Admin | Xem tổng quan học tập, quiz, FSRS, tiến độ qua Aggregation Pipeline và xuất báo cáo `reports.csv`. | Trung bình | AP-18 |
-| **FR-26** | Tùy chọn & Thông báo quản trị (Elasticsearch) | Admin | Lưu/đọc tùy chọn giao diện (`english_learning_admin_preferences`) và trạng thái đọc cảnh báo (`english_learning_admin_reads`) trên Elasticsearch. | Thấp | AP-19 |
-| **FR-27** | Cấu hình vận hành, Quota & Alert Rules | Super Admin | Kiểm tra sức khỏe 5 CSDL + dịch vụ ngoài (`service-probes`), quản lý `quota_policies`, cập nhật `alert_rules`. | Cao | AP-20 |
-| **FR-28** | Tra cứu Audit Events hợp nhất & Sao lưu/Khôi phục | Super Admin | Tìm kiếm/thống kê `audit-events` qua Elasticsearch `english_learning_admin_audits` (fallback MongoDB); tạo và khôi phục bản sao lưu MongoDB (`backups`). | Cao | AP-19, AP-20 |
+| **FR-26** | Tùy chọn & Thông báo quản trị | Admin | Lưu/đọc tùy chọn giao diện (`admin_preferences`) và trạng thái đọc cảnh báo (`admin_notification_reads`) trên MongoDB. | Thấp | AP-19 |
+| **FR-27** | Cấu hình vận hành, Quota & Alert Rules | Super Admin | Kiểm tra sức khỏe dịch vụ AI bên ngoài (`service-probes`), kiểm tra 4 CSDL bằng `nosql:status`, quản lý `quota_policies`, cập nhật `alert_rules`. | Cao | AP-20 |
+| **FR-28** | Tra cứu Audit Events hợp nhất & Sao lưu/Khôi phục | Super Admin | Tìm kiếm, lọc và phân trang `audit-events` từ `operations_audits` và `audit_logs` trên MongoDB; tạo và khôi phục bản sao lưu MongoDB (`backups`). | Cao | AP-19, AP-20 |
 
 ---
 
@@ -174,8 +171,8 @@ flowchart LR
         L3 --> L4["4. Xem điểm tuần & nhận phản hồi AI"]
     end
 
-    subgraph S["Hệ thống Đa mô hình (Laravel + 5 NoSQL)"]
-        S1["Đọc Catalog (MongoDB/Redis)\nTìm từ vựng (Elasticsearch)\nLộ trình (Neo4j)"]
+    subgraph S["Hệ thống Đa mô hình (Laravel + 4 NoSQL)"]
+        S1["Đọc Catalog (MongoDB/Redis)\nTìm từ vựng (MongoDB)\nLộ trình (Neo4j)"]
         S2["Ghi phiên & tiến độ (MongoDB Tx)"]
         S3["Ghi LearningEvent (MongoDB + Cassandra)\nCộng ZSET & PFADD (Redis)\nCập nhật FSRS-6"]
         S4["Đánh giá AlertRule định kỳ\nSinh SupervisionAlert + SSE"]
@@ -197,7 +194,7 @@ flowchart LR
 ```
 
 **Dữ liệu sinh ra / đọc tại từng bước nghiệp vụ:**
-- **Bước 1**: Đọc `courses`, `lessons`, `topics` (MongoDB + Redis cache), tìm kiếm `vocabularies` (Elasticsearch), duyệt đồ thị `REQUIRES` (Neo4j).
+- **Bước 1**: Đọc `courses`, `lessons`, `topics` (MongoDB + Redis cache), tìm kiếm `vocabularies` (MongoDB), duyệt đồ thị `REQUIRES` (Neo4j).
 - **Bước 2**: Ghi `enrollments`, `learning_sessions`, cập nhật `progress` (MongoDB).
 - **Bước 3**: Ghi `learning_events`, `attempts`, `attempt_answers`, `vocabulary_reviews` (MongoDB); ghi bản sao phân vùng theo tháng `learning_events_by_user` (Cassandra); tăng điểm `leaderboard:{YYYY-Www}` và đánh dấu `dau:{YYYY-MM-DD}` (Redis).
 - **Bước 4–5**: Scheduler chạy `supervision:evaluate` đọc `learning_events` & `alert_rules`, tạo `supervision_alerts` (MongoDB) và đẩy thông báo SSE (Redis).
@@ -218,7 +215,7 @@ flowchart LR
     SuperAdmin(["Siêu quản trị"])
 
     Guest --> UC1["UC-01: Đăng ký / Đăng nhập / OAuth"]
-    Guest --> UC2["UC-02: Duyệt khóa học & Tìm từ vựng (ES)"]
+    Guest --> UC2["UC-02: Duyệt khóa học & Tìm từ vựng"]
 
     Learner --> UC2
     Learner --> UC3["UC-03: Xem lộ trình bài học tiên quyết (Neo4j)"]
@@ -229,7 +226,7 @@ flowchart LR
     Teacher --> UC7["UC-07: Giám sát học viên, Xử lý cảnh báo & Ghi chú (Neo4j)"]
 
     Admin --> UC8["UC-08: Quản trị Catalog & Khởi tạo Import 2 pha"]
-    Admin --> UC9["UC-09: Quản lý tài khoản & Báo cáo (ES)"]
+    Admin --> UC9["UC-09: Quản lý tài khoản & Báo cáo"]
 
     SuperAdmin --> UC8
     SuperAdmin --> UC9
@@ -287,25 +284,23 @@ flowchart LR
   4. Super Admin kiểm tra `staged_items` và gọi `POST /api/v1/admin/imports/file/runs/{id}/apply`.
   5. Backend mở MongoDB transaction, áp dụng các mục hợp lệ vào catalog (`courses`, `units`, `lessons`, `vocabularies`), ghi `operations_audits` và cập nhật trạng thái `applied`.
 - **Luồng thay thế**: File sai định dạng hoặc lock đang giữ bởi tiến trình khác (`admin_import_locks`) → trả lỗi xung đột hoặc đánh dấu `failed`.
-- **Hậu điều kiện**: Catalog được cập nhật an toàn; sẵn sàng đồng bộ sang Neo4j (`nosql:sync-graph`) và Elasticsearch (`nosql:index-search`).
+- **Hậu điều kiện**: Catalog được cập nhật an toàn; sẵn sàng đồng bộ sang Neo4j (`nosql:sync-graph`).
 
 ---
 
 #### 3.3.3. Sơ đồ Hoạt động (Activity Diagram)
 
-**Luồng 1: Tìm kiếm từ vựng đa tầng (Elasticsearch + Fallback MongoDB)**
+**Luồng 1: Tìm kiếm từ vựng (MongoDB)**
 
 ```mermaid
 flowchart TD
-    Start(["Bắt đầu: Người dùng nhập từ khóa q"]) --> CheckCache{"Redis Cache\ncó kết quả?"}
-    CheckCache -- Có --> ReturnCache["Trả kết quả từ Cache"] --> End(["Kết thúc"])
-    CheckCache -- Không --> TryES["Truy vấn Elasticsearch\nIndex: vocabularies (fuzzy / edge_ngram)"]
-    TryES --> ESOK{"ES phản hồi\nthành công?"}
-    ESOK -- Có --> Reconcile["Đối chiếu ID với MongoDB\n(lọc bản ghi hợp lệ, lấy nội dung mới nhất)"]
-    Reconcile --> SetSourceES["Gán meta.source = elasticsearch"] --> End
-    ESOK -- Không / Timeout --> LogWarn["Ghi log cảnh báo ES"]
-    LogWarn --> FallbackMongo["Truy vấn Regex trực tiếp trên MongoDB\ncollection: vocabularies"]
-    FallbackMongo --> SetSourceMongo["Gán meta.source = mongodb"] --> End
+    Start(["Bắt đầu: Người dùng nhập từ khóa q"]) --> Check{"q dài 1–100 ký tự\nvà bộ lọc hợp lệ?"}
+    Check -- Không --> Err["Trả 422 VALIDATION_ERROR"] --> End(["Kết thúc"])
+    Check -- Có --> Query["Truy vấn MongoDB vocabularies\nword / meaning / definition chứa q\n+ lọc topic, lesson, part_of_speech, difficulty, tags"]
+    Query --> Auth{"Đã đăng nhập?"}
+    Auth -- Có --> Mark["Đánh dấu is_bookmarked"] --> Page
+    Auth -- Không --> Page["Đếm tổng, sắp theo word, phân trang"]
+    Page --> Res["Trả data + meta (total, page, limit)"] --> End
 ```
 
 **Luồng 2: Nhập liệu Catalog 2 pha (Queue + Transaction)**
@@ -430,28 +425,26 @@ flowchart TB
     T(["Giáo viên"]) --> P3(("3.0 Giám sát\n& Can thiệp"))
     A(["Admin"]) --> P4(("4.0 Quản trị\n& Import 2 pha"))
 
-    D1[("D1: MongoDB\nusers, courses, lessons,\nprogress, attempts, alerts")]
+    D1[("D1: MongoDB\nusers, courses, lessons,\nprogress, attempts, alerts,\nvocabularies, audits")]
     D2[("D2: Redis\nsessions, cache,\nleaderboard ZSET, dau HLL")]
     D3[("D3: Neo4j\nCourse/Lesson graph,\nTeacher-Note graph")]
-    D4[("D4: Elasticsearch\nvocabularies,\nadmin_audits/prefs/reads")]
-    D5[("D5: Cassandra\nlearning_events_by_user")]
+    D4[("D4: Cassandra\nlearning_events_by_user")]
 
     P1 <--> D1
     P1 <--> D2
     P1 <-- "Lộ trình" --> D3
-    P1 <-- "Tìm từ vựng" --> D4
+    P1 <-- "Tìm từ vựng" --> D1
 
     P2 <--> D1
     P2 -->|"ZINCRBY / PFADD / SSE"| D2
-    P2 -->|"Ghi sự kiện theo tháng"| D5
+    P2 -->|"Ghi sự kiện theo tháng"| D4
 
     P3 <-- "Đọc tiến độ / bằng chứng" --> D1
     P3 <-->|"Đọc/Ghi Teacher-Note"| D3
-    P3 <-- "Truy vấn lịch sử sự kiện" --> D5
+    P3 <-- "Truy vấn lịch sử sự kiện" --> D4
 
     P4 <--> D1
     P4 -->|"Queue job"| D2
-    P4 <-->|"Audit / Prefs / Reads"| D4
     P4 -. "nosql:sync-graph" .-> D3
 ```
 
@@ -461,10 +454,10 @@ flowchart TB
 
 | Mã | Nhóm | Yêu cầu (Đo được) | Cách kiểm chứng |
 |---|---|---|---|
-| **NFR-01** | Hiệu năng (Tìm kiếm) | Truy vấn tìm kiếm & gợi ý từ vựng trên Elasticsearch đạt độ trễ **p95 < 80 ms** với tập 10.000+ từ vựng. | Benchmark HTTP API `/api/v1/vocabulary/search` & `/suggest` (k6 / curl). |
+| **NFR-01** | Hiệu năng (Tìm kiếm) | Tìm kiếm & gợi ý từ vựng trên MongoDB đạt độ trễ **p95 < 300 ms** trên bộ dữ liệu demo. | Đo HTTP `/api/v1/vocabulary/search` & `/suggest` (k6 / curl). |
 | **NFR-02** | Hiệu năng (In-Memory) | Đọc bảng xếp hạng tuần (`ZREVRANGE`) và ghi nhận điểm/DAU (`ZINCRBY`/`PFADD`) trên Redis đạt **p95 < 15 ms**. | `scripts/nosql/benchmark.sh` & Redis latency check. |
-| **NFR-03** | Khả năng sẵn sàng & Suy giảm duyên dáng | Khi tắt 1 trong các store phụ (Elasticsearch, Neo4j, Redis leaderboard hoặc Cassandra), API học tập và catalog chính **không trả lỗi 500**, tự động fallback về MongoDB hoặc trả trạng thái `unavailable`. | Tắt từng container (`docker compose stop elasticsearch neo4j`) và chạy test/API check. |
-| **NFR-04** | Nhất quán dữ liệu (Consistency) | Giao dịch nghiệp vụ (đăng ký, quiz attempt, FSRS review, apply import) đảm bảo **Strong Consistency** qua MongoDB Replica Set `rs0` ACID Transaction + `lockForUpdate`. Bảng xếp hạng, DAU, đồ thị Neo4j, index ES chấp nhận **Eventual Consistency** (đồng bộ tức thì qua Observer hoặc định kỳ mỗi giờ). | Kiểm thử `tests/Feature/NoSql/MongoIntegrityTest.php` & `PolyglotLiveE2ETest`. |
+| **NFR-03** | Khả năng sẵn sàng & Suy giảm duyên dáng | Khi Neo4j hoặc Cassandra dừng, API học tập và catalog chính **không trả lỗi 500**, mà dùng dữ liệu MongoDB hoặc trả `unavailable`. **Giới hạn hiện tại:** Redis giữ session, cache và queue nên là thành phần bắt buộc; khi Redis dừng, API trả lỗi. | `docker compose stop neo4j cassandra` và kiểm tra API. |
+| **NFR-04** | Nhất quán dữ liệu (Consistency) | Giao dịch nghiệp vụ (đăng ký, quiz attempt, FSRS review, apply import) đảm bảo **Strong Consistency** qua MongoDB Replica Set `rs0` ACID Transaction + `lockForUpdate`. Bảng xếp hạng, DAU, đồ thị Neo4j, bản sao Cassandra chấp nhận **Eventual Consistency** (đồng bộ tức thì qua Observer hoặc định kỳ mỗi giờ). | Kiểm thử `tests/Feature/NoSql/MongoIntegrityTest.php` & `PolyglotLiveE2ETest`. |
 | **NFR-05** | Bảo mật & Phân quyền | 100% API trình duyệt bảo vệ bằng Laravel Session + CSRF (`X-XSRF-TOKEN`); Admin bắt buộc qua Google OAuth (`google.admin`); mật khẩu băm bằng Bcrypt/Argon2; giới hạn tần suất AI `20 req/phút` và Auth `3–10 req/phút`. | PHPUnit `SecurityAndObservabilityTest`, `AdminMiddlewareTest`, `RoleCapabilityTest`. |
 | **NFR-06** | Tính toàn vẹn & Chống trùng lặp | 100% sự kiện học tập (`learning_events`), đánh giá FSRS (`vocabulary_reviews`), import (`admin_import_runs`) và kiểm toán (`operations_audits`) chống ghi trùng qua Partial Unique Index trên `request_id`. | Kiểm thử idempotency trong PHPUnit suite. |
 | **NFR-07** | Sao lưu & Khôi phục | Sao lưu và khôi phục toàn bộ dữ liệu MongoDB (`MongoBackupService` / `scripts/nosql/backup.sh`, `restore.sh`) hoàn thành trong **< 15 phút** cho dữ liệu đồ án, không mất collection/index. | Chạy kịch bản xóa dữ liệu → restore → đếm lại số bản ghi (`BACKUP_RESTORE.md`). |
@@ -531,7 +524,7 @@ erDiagram
 |---|---|---|---|---|---|---|---|
 | **AP-01** | Đọc/ghi phiên đăng nhập & xác thực người dùng | Đọc/Ghi | `session_id`, `email`, `google_id` | Rất cao | < 15 ms | Strong | Redis (Session) + MongoDB (`users`, `roles`) |
 | **AP-02** | Lấy danh sách khóa học, chủ đề, bài học đã `published` | Đọc | `category_id`, `level_id`, `course_id` | Rất cao | < 30 ms | Eventual | Redis (Cache) + MongoDB (`courses`, `units`, `lessons`) |
-| **AP-03** | Tìm kiếm từ vựng mờ & gợi ý tiền tố khi gõ | Đọc | `q`, `topic_id`, `limit` | Cao | < 80 ms | Eventual | Elasticsearch (`vocabularies`) → Fallback MongoDB |
+| **AP-03** | Tìm từ vựng & gợi ý tiền tố khi gõ | Đọc | `q`, `topic_id`, `limit` | Cao | < 300 ms | Strong | MongoDB (`vocabularies`) |
 | **AP-04** | Truy vấn chuỗi bài học tiên quyết & từ vựng đồng chủ đề | Đọc | `lesson_id`, `course_id` | Trung bình | < 100 ms | Eventual | Neo4j (`REQUIRES*`, `TEACHES`, `IN_TOPIC`) + MongoDB |
 | **AP-05** | Đọc/cập nhật ghi danh & tiến độ học tập theo khóa | Đọc/Ghi | `user_id`, `course_id`, `lesson_id` | Cao | < 40 ms | Strong | MongoDB (`enrollments`, `progress`) |
 | **AP-06** | Ghi nhận sự kiện học tập có chống trùng lặp (`request_id`) | Ghi | `user_id`, `session_id`, `request_id` | Rất cao | < 40 ms | Strong | MongoDB (`learning_events`) + Cassandra (`learning_events_by_user`) |
@@ -547,8 +540,8 @@ erDiagram
 | **AP-16** | Nhập liệu Catalog 2 pha (Stage Queue → Apply Transaction) | Ghi | `admin_import_run_id`, `file` | Thấp | < 200 ms (enqueue) | Strong | Redis (Queue) + MongoDB (`admin_import_runs`, `staged_items`) |
 | **AP-17** | Quản lý tài khoản, vai trò & phân công giáo viên | Đọc/Ghi | `user_id`, `teacher_id`, `learner_id` | Thấp | < 60 ms | Strong | MongoDB (`users`, `roles`, `teacher_assignments`) + Neo4j |
 | **AP-18** | Tổng hợp báo cáo học tập, quiz, FSRS & xuất CSV | Đọc | `date_range`, `course_id` | Thấp | < 500 ms | Eventual | MongoDB Aggregation Pipeline |
-| **AP-19** | Lọc/thống kê audit logs, lưu tùy chọn & trạng thái đọc Admin | Đọc/Ghi | `user_id`, `action`, `occurred_at` | Thấp | < 100 ms | Eventual | Elasticsearch (`english_learning_admin_*`) → Fallback MongoDB |
-| **AP-20** | Kiểm tra sức khỏe 5 CSDL, cấu hình Quota/AlertRule & Backup | Đọc/Ghi | `service`, `version`, `backup_id` | Thấp | < 300 ms | Strong | All 5 NoSQL Stores + MongoDB (`quota_policies`, `alert_rules`) |
+| **AP-19** | Lọc audit logs, lưu tùy chọn & trạng thái đọc Admin | Đọc/Ghi | `user_id`, `action`, `occurred_at` | Thấp | < 100 ms | Strong | MongoDB (`operations_audits`, `audit_logs`, `admin_preferences`, `admin_notification_reads`) |
+| **AP-20** | Kiểm tra dịch vụ AI, cấu hình Quota/AlertRule & Backup | Đọc/Ghi | `service`, `version`, `backup_id` | Thấp | < 300 ms | Strong | MongoDB (`quota_policies`, `alert_rules`, backup) |
 
 ---
 
@@ -563,19 +556,18 @@ erDiagram
 ### 7.2. Giao diện API (REST API `/api/v1/*`)
 - Toàn bộ endpoint trình duyệt nằm trong `routes/spa.php` (tiền tố `/api/v1`), chuẩn hóa phản hồi JSON (`ApiResponse` envelope: `data`, `meta`, `errors`).
 - Xác thực dựa trên Cookie Session + `/api/v1/csrf-cookie` (`X-XSRF-TOKEN`).
-- Endpoint giám sát sức khỏe hệ thống: `GET /health` và `GET /api/v1/health` kiểm tra đồng thời kết nối MongoDB và Redis; `POST /api/v1/admin/operations/service-probes` kiểm tra toàn bộ các CSDL và dịch vụ liên kết.
+- Endpoint giám sát sức khỏe hệ thống: `GET /health` và `GET /api/v1/health` kiểm tra đồng thời kết nối MongoDB và Redis; `POST /api/v1/admin/operations/service-probes` kiểm tra các dịch vụ LexiLingo AI (`backend`, `ai`, `trace_cag`, `stt`, `tts`); 4 CSDL kiểm tra bằng `php artisan nosql:status`.
 
 ### 7.3. Giao diện phần cứng & phần mềm (Docker Compose Local/Demo)
 
 | Dịch vụ / Thành phần | Image / Phiên bản | Cổng | Vai trò |
 |---|---|---|---|
-| **App & Queue & Scheduler** | PHP 8.5 / Laravel 13.8 | `8080` (qua Nginx 1.28) | Core API, Queue Worker (`redis`), Scheduler (`schedule:work`) |
+| **App & Queue & Scheduler** | PHP 8.5 / Laravel 13 | `8080` (qua Nginx 1.28) | Core API, Queue Worker (`redis`), Scheduler (`schedule:work`) |
 | **MongoDB** | `mongo:8` (`--replSet rs0`) | `27017` | CSDL chính (Document Store, ACID Transactions) |
 | **Redis** | `redis:8-alpine` | `6379` | Session, Cache, Queue, ZSET Leaderboard, HyperLogLog DAU, SSE |
 | **Neo4j** | `neo4j:5-community` | `7474` (HTTP), `7687` (Bolt) | Đồ thị lộ trình bài học & mạng lưới giám sát giáo viên |
 | **Apache Cassandra** | `cassandra:5.0` | `9042` (CQL v4) | Wide-Column Store lưu `learning_events_by_user` |
-| **Elasticsearch** | `elasticsearch:8.15.0` | `9200` | Tìm kiếm từ vựng mờ/autocomplete & kho phân tích admin |
-| **GUI Tools (Dev/Demo)** | `mongo-express:1`, `redis-commander`, `kibana:8.15.0`, Neo4j Browser, `cqlsh` | `8082`, `8083`, `5601`, `7474` | Trực quan hóa và kiểm chứng truy vấn NoSQL |
+| **GUI Tools (Dev/Demo)** | `mongo-express:1`, `redis-commander`, Neo4j Browser, `cqlsh` | `8082`, `8083`, `7474` | Trực quan hóa và kiểm chứng truy vấn NoSQL |
 
 ---
 
@@ -585,7 +577,7 @@ erDiagram
 |---|---|---|---|
 | **FR-01, FR-02, FR-03** | AP-01 | **Redis** (Session) + **MongoDB** (`users`, `roles`) | `LoginTest`, `RegistrationTest`, `SocialLoginTest`, `AdminGoogleLoginTest`, `AccountAnonymizationTest` |
 | **FR-04** | AP-02 | **Redis** (Cache) + **MongoDB** (`courses`, `units`, `lessons`, `topics`) | `CatalogSeederTest`, `CatalogMongoRelationsTest` |
-| **FR-05, FR-18** | AP-03 | **Elasticsearch** (`vocabularies` index) + **MongoDB** (Fallback) | `PolyglotLiveE2ETest`, `scripts/nosql/queries/queries.es.http` |
+| **FR-05, FR-18** | AP-03 | **MongoDB** (`vocabularies`) | `VocabularySearchTest` |
 | **FR-06** | AP-04 | **Neo4j** (`Course`, `Unit`, `Lesson`, `Vocabulary`, `Topic` + `REQUIRES`) + **MongoDB** | `PolyglotLiveE2ETest`, `scripts/nosql/queries/queries.cypher` |
 | **FR-07, FR-09** | AP-05 | **MongoDB** (`enrollments`, `progress`, `learning_sessions`) | Feature tests trong `tests/Feature/Api/` |
 | **FR-08** | AP-06, AP-07 | **MongoDB** (`learning_events`) + **Cassandra** (`learning_events_by_user`) + **Redis** | `MongoIntegrityTest`, `SyncCassandra`, `CassandraService` |
@@ -597,5 +589,5 @@ erDiagram
 | **FR-19, FR-20, FR-21** | AP-13, AP-14 | **Neo4j** (`Teacher`, `Learner`, `InterventionNote`) + **MongoDB** (`teacher_assignments`, `supervision_alerts`, `assignments`) | `SupervisionAlertServiceTest`, `RoleCapabilityTest` |
 | **FR-22, FR-23** | AP-15, AP-16 | **MongoDB** (Catalog + `admin_import_runs`, `staged_items`) + **Redis** (Queue) | `FileCatalogRowExtractorTest`, `FileCatalogTreeBuilderTest`, `tests/Feature/Admin/` |
 | **FR-24, FR-25** | AP-17, AP-18 | **MongoDB** (`users`, `teacher_assignments`, Aggregation) + **Neo4j** | `PromoteSuperAdminTest`, `RoleCapabilityTest` |
-| **FR-26, FR-28** | AP-19 | **Elasticsearch** (`english_learning_admin_preferences/reads/audits`) + **MongoDB** | `SecurityAndObservabilityTest`, `scripts/nosql/BACKUP_RESTORE.md` |
-| **FR-27** | AP-20 | **All 5 NoSQL** (`nosql:status`, `service-probes`) + **MongoDB** (`quota_policies`, `alert_rules`) | `NosqlStatus`, `scripts/nosql/demo-e2e.sh` |
+| **FR-26, FR-28** | AP-19 | **MongoDB** (`admin_preferences`, `admin_notification_reads`, `operations_audits`, `audit_logs`) | `OperationsApiTest`, `scripts/nosql/BACKUP_RESTORE.md` |
+| **FR-27** | AP-20 | **4 CSDL NoSQL** (`nosql:status`) + **MongoDB** (`quota_policies`, `alert_rules`) | `NosqlStatus`, `scripts/nosql/demo-e2e.sh` |
