@@ -74,7 +74,7 @@ function WordModal({ word, onClose, onSave }: {
           </div>
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: '#3e4850' }}>Translation / Meaning</label>
-            <textarea value={form.translation ?? ''} onChange={e => set('translation', e.target.value)} rows={2} className="w-full p-3.5 rounded-xl outline-none text-sm font-medium resize-none" style={{ border: '2px solid #bdc8d2', backgroundColor: '#fbf9f9', color: '#1b1c1c' }} onFocus={e => (e.target.style.borderColor = '#006590')} onBlur={e => (e.target.style.borderColor = '#bdc8d2')} placeholder="Enter meaning..." />
+            <textarea value={form.meaning ?? ''} onChange={e => set('meaning', e.target.value)} rows={2} className="w-full p-3.5 rounded-xl outline-none text-sm font-medium resize-none" style={{ border: '2px solid #bdc8d2', backgroundColor: '#fbf9f9', color: '#1b1c1c' }} onFocus={e => (e.target.style.borderColor = '#006590')} onBlur={e => (e.target.style.borderColor = '#bdc8d2')} placeholder="Enter meaning..." />
           </div>
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: '#3e4850' }}>Definition</label>
@@ -133,7 +133,7 @@ function PageContent() {
   const [totalElements, setTotalElements] = useState(0);
   const [error, setError] = useState('');
   const mode = query.get('mode');
-  const setQuery = useCallback((patch: Record<string, string>) => { const next = new URLSearchParams(query); Object.entries(patch).forEach(([key, value]) => value ? next.set(key, value) : next.delete(key)); router.replace(`${pathname}?${next}`); }, [pathname, query, router]);
+  const setQuery = useCallback((patch: Record<string, string>) => { const next = new URLSearchParams(query); Object.entries(patch).forEach(([key, value]) => value ? next.set(key, value) : next.delete(key)); if (next.toString() !== query.toString()) router.replace(`${pathname}?${next}`); }, [pathname, query, router]);
 
   const load = useCallback(async () => {
     setLoading(true);

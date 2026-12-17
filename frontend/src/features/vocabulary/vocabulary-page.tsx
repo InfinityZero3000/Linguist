@@ -2,15 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { IconSearch, IconSparkles } from "@tabler/icons-react";
+import { IconSearch } from "@tabler/icons-react";
 import { api, type CatalogTopic, type VocabularyItem, type VocabularySuggestion } from "@/lib/api";
 import { AppShellLoading } from "@/components/layout/app-shell";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { useToastState } from "@/components/ui/toast";
 import { VocabularyCard } from "./vocabulary-card";
 
 function positive(value: string | null) { const number = Number(value); return Number.isInteger(number) && number > 0 ? number : 1; }
@@ -24,10 +24,9 @@ export function VocabularyPage() {
   const page = positive(params.get("page"));
   const [words, setWords] = useState<VocabularyItem[]>([]); const [topics, setTopics] = useState<CatalogTopic[]>([]);
   const [search, setSearch] = useState(query); const [lastPage, setLastPage] = useState(1);
-  const [searchSource, setSearchSource] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<VocabularySuggestion[]>([]);
   const [suggestOpen, setSuggestOpen] = useState(false);
-  const [state, setState] = useState<"loading" | "ready" | "error">("loading"); const [message, setMessage] = useState(""); const [playing, setPlaying] = useState<number>(); const [detail, setDetail] = useState<VocabularyItem>(); const [savingId, setSavingId] = useState<number>();
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading"); const [message, setMessage, setQuietMessage] = useToastState("warning"); const [playing, setPlaying] = useState<number>(); const [detail, setDetail] = useState<VocabularyItem>(); const [savingId, setSavingId] = useState<number>();
   const suggestTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const updateQuery = useCallback((changes: Record<string, string | null>) => {
@@ -50,18 +49,16 @@ export function VocabularyPage() {
         const searchRes = await api.vocabularySearch({ q: trimmed, page, limit: 24, topicId });
         setWords(searchRes.data);
         setLastPage(Math.max(1, Math.ceil(searchRes.meta.total / Math.max(1, searchRes.meta.limit))));
-        setSearchSource(searchRes.meta.source || null);
       } else {
         const response = await api.vocabulary({ search: query, page, perPage: 24, topicId, saved: view === "saved" });
         setWords(response.data);
         setLastPage(response.meta.last_page);
-        setSearchSource(null);
       }
       setTopics(availableTopics);
       setDetail(requestedWord);
       setState("ready");
-    } catch (reason) { setMessage(reason instanceof Error ? reason.message : "Không thể tải từ vựng."); setState("error"); }
-  }, [page, params, query, topicId, view]);
+    } catch (reason) { setQuietMessage(reason instanceof Error ? reason.message : "Không thể tải từ vựng."); setState("error"); }
+  }, [page, params, query, topicId, view, setMessage, setQuietMessage]);
   useEffect(() => { setSearch(query); void load(); }, [load, query]);
 
   useEffect(() => {
@@ -105,14 +102,8 @@ export function VocabularyPage() {
         <p className="font-bold uppercase tracking-wider text-primary">Vocabulary catalog</p>
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="font-display text-3xl font-bold">Từ vựng</h2>
-          {searchSource ? (
-            <Badge variant={searchSource === "elasticsearch" ? "success" : "default"}>
-              <IconSparkles className="mr-1 inline h-3.5 w-3.5" />
-              {searchSource === "elasticsearch" ? "Elasticsearch · Tìm kiếm mờ" : "MongoDB · Dự phòng"}
-            </Badge>
-          ) : null}
         </div>
-        <p className="mt-1 text-muted-foreground">Tìm nhanh kể cả khi gõ sai chính tả, nghe phát âm và lưu từ cần ôn.</p>
+        <p className="mt-1 text-muted-foreground">Tìm nhanh, nghe phát âm và lưu từ cần ôn.</p>
       </div>
       <form
         className="relative flex w-full max-w-md gap-2"
@@ -167,7 +158,6 @@ export function VocabularyPage() {
       </form>
     </header>
     <div className="flex flex-col gap-3 rounded-xl border-2 border-border bg-card p-4 sm:flex-row sm:items-end"><div className="flex gap-2" role="group" aria-label="Chế độ xem từ vựng"><Button type="button" variant={view === "all" ? "default" : "outline"} onClick={() => updateQuery({ view: null, page: null })}>Tất cả</Button><Button type="button" variant={view === "saved" ? "default" : "outline"} onClick={() => updateQuery({ view: "saved", page: null })}>Đã lưu</Button></div><label className="block min-w-52 flex-1 text-sm font-bold">Chủ đề<Select value={topicId ? String(topicId) : ""} onChange={(event) => updateQuery({ topic_id: event.target.value || null, page: null })}><option value="">Tất cả chủ đề</option>{topics.map((topic) => <option key={topic.id} value={topic.id}>{topic.name}</option>)}</Select></label></div>
-    {message ? <p aria-live="polite" className="rounded-xl bg-amber-50 p-4 font-bold text-amber-900">{message}</p> : null}
     {words.length ? <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{words.map((item) => <VocabularyCard key={item.id} item={item} isPlaying={playing === item.id} isSaving={savingId === item.id} onBookmark={(word) => void bookmark(word)} onSpeak={(word) => void speak(word)} onOpenDetail={(word) => { setDetail(word); updateQuery({ word: String(word.id) }); }} />)}</section> : <Card className="p-10 text-center font-bold text-muted-foreground">{view === "saved" ? "Bạn chưa lưu từ nào. Hãy quay lại danh mục để bắt đầu." : "Không tìm thấy từ phù hợp."}{view === "saved" ? <Button variant="outline" className="mt-4" onClick={() => updateQuery({ view: null, page: null })}>Xem tất cả từ</Button> : null}</Card>}
     <nav aria-label="Phân trang từ vựng" className="flex items-center justify-center gap-4"><Button variant="outline" disabled={page <= 1} onClick={() => updateQuery({ page: String(page - 1) })}>Trang trước</Button><span className="font-bold tabular-nums">{page} / {lastPage}</span><Button variant="outline" disabled={page >= lastPage} onClick={() => updateQuery({ page: String(page + 1) })}>Trang sau</Button></nav>
     <Dialog open={Boolean(detail)} onClose={() => { setDetail(undefined); updateQuery({ word: null }); }} title={detail?.word ?? "Chi tiết từ vựng"} className="max-w-lg"><div className="space-y-3">{detail?.pronunciation ? <p className="font-mono text-primary">{detail.pronunciation}</p> : null}<p className="text-lg font-bold">{detail?.meaning}</p>{detail?.definition ? <p>{detail.definition}</p> : null}{detail?.example ? <p className="rounded-xl bg-muted p-3 italic">{detail.example}</p> : null}{detail?.lesson ? <p className="text-sm text-muted-foreground">Bài học: {detail.lesson.title}</p> : null}{detail?.topic ? <p className="text-sm text-muted-foreground">Chủ đề: {detail.topic.name}</p> : null}{detail?.image_url ? <img src={detail.image_url} alt="" className="max-h-64 w-full rounded-xl object-cover" /> : null}{detail ? <Button type="button" variant="outline" onClick={() => void speak(detail)}>Nghe phát âm</Button> : null}</div></Dialog>

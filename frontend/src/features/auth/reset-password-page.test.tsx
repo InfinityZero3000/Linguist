@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ResetPasswordPage } from "./reset-password-page";
 import { ApiError, auth } from "@/lib/api";
+import { ToastProvider } from "@/components/ui/toast";
 
 const replace = vi.fn();
 let query = "";
@@ -39,14 +40,14 @@ describe("ResetPasswordPage", () => {
 
   it("does not submit an incomplete link", () => {
     query = "";
-    render(<ResetPasswordPage />);
+    render(<ResetPasswordPage />, { wrapper: ToastProvider });
     screen.getByRole("alert");
     screen.getByRole("link", { name: "Quên mật khẩu" });
   });
 
   it("submits token and navigates to login", async () => {
     vi.mocked(auth.resetPassword).mockResolvedValue({ message: "ok" } as never);
-    render(<ResetPasswordPage />);
+    render(<ResetPasswordPage />, { wrapper: ToastProvider });
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Đặt lại mật khẩu" }));
     await waitFor(() =>
@@ -64,7 +65,7 @@ describe("ResetPasswordPage", () => {
     vi.mocked(auth.resetPassword).mockImplementation(async () => {
       throw new ApiError(422, "Invalid", { password: ["Password is too short"] });
     });
-    render(<ResetPasswordPage />);
+    render(<ResetPasswordPage />, { wrapper: ToastProvider });
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Đặt lại mật khẩu" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Password is too short");
@@ -75,7 +76,7 @@ describe("ResetPasswordPage", () => {
     vi.mocked(auth.resetPassword).mockImplementation(async () => {
       throw new Error("offline");
     });
-    render(<ResetPasswordPage />);
+    render(<ResetPasswordPage />, { wrapper: ToastProvider });
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Đặt lại mật khẩu" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Không thể đặt lại");

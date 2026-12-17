@@ -15,7 +15,7 @@ Báo cáo này cung cấp thông tin kiểm tra và bằng chứng kiểm thử 
   - Tuyệt đối không nội suy dữ liệu chưa qua xử lý trực tiếp từ Request vào các câu lệnh SQL.
 - **Bằng chứng kiểm tra**:
   - Đã rà soát thủ công các từ khóa như `selectRaw`, `whereRaw`, `orderByRaw`, `unprepared`, và `statement` trên toàn codebase.
-  - Tài liệu chi tiết đã lưu tại [auth-sql-injection-audit.md](file:///c:/laragon/www/DoAn/docs/security/auth-sql-injection-audit.md).
+  - Tài liệu chi tiết đã lưu tại [auth-sql-injection-audit.md](auth-sql-injection-audit.md).
 - **Kết quả**: Không phát hiện lỗ hổng SQL Injection nào.
 
 ---

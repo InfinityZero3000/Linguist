@@ -50,9 +50,8 @@ PNG dùng để chèn báo cáo; SVG giữ nét khi phóng to hoặc in.
 
 ![Neo4j — node và relationship](neo4j.png)
 
-## Elasticsearch — index từ vựng
+## Cassandra — bảng wide-column
 
-[PNG](elasticsearch.png) · [SVG](elasticsearch.svg)
+[PNG](cassandra.png) · [SVG](cassandra.svg)
 
-![Elasticsearch — index từ vựng](elasticsearch.png)
-
+![Cassandra — bảng wide-column](cassandra.png)

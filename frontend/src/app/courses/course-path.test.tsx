@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CoursePathView } from "./[id]/page";
 import { api, lessonQuizzes } from "@/lib/api";
 import type { CourseLearningPath } from "@/types/api";
+import { ToastProvider } from "@/components/ui/toast";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -86,7 +87,7 @@ describe("learner course path", () => {
 
   it("renders the server-owned unit path and starts the server-selected lesson", async () => {
     const start = vi.spyOn(api, "startSession").mockResolvedValue({ id: 77, course_id: 7, lesson_id: 12, status: "active" });
-    render(<CoursePathView courseId={7} />);
+    render(<CoursePathView courseId={7} />, { wrapper: ToastProvider });
 
     expect(screen.getByText("Đang tải lộ trình…")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "English foundations" })).toBeInTheDocument();
@@ -107,7 +108,7 @@ describe("learner course path", () => {
       next_action: { type: "resume_session", session_id: 88, lesson_id: 12 },
     });
     const start = vi.spyOn(api, "startSession");
-    const { unmount } = render(<CoursePathView courseId={7} />);
+    const { unmount } = render(<CoursePathView courseId={7} />, { wrapper: ToastProvider });
     fireEvent.click(await screen.findByRole("button", { name: "Tiếp tục phiên đang học" }));
     expect(push).toHaveBeenCalledWith("/session/88");
     expect(start).not.toHaveBeenCalled();
@@ -117,7 +118,7 @@ describe("learner course path", () => {
       .mockResolvedValueOnce({ ...path, enrollment: null, next_action: null })
       .mockResolvedValueOnce(path);
     const enroll = vi.spyOn(api, "enroll").mockResolvedValue({ id: 19, course_id: 7, title: "English foundations", status: "active" });
-    render(<CoursePathView courseId={7} />);
+    render(<CoursePathView courseId={7} />, { wrapper: ToastProvider });
     fireEvent.click(await screen.findByRole("button", { name: "Tham gia khóa học" }));
     await waitFor(() => expect(enroll).toHaveBeenCalledWith(7));
     expect(await screen.findByRole("button", { name: "Tiếp tục học" })).toBeInTheDocument();
@@ -127,7 +128,7 @@ describe("learner course path", () => {
     vi.spyOn(api, "coursePath")
       .mockRejectedValueOnce(new Error("Path unavailable"))
       .mockResolvedValueOnce({ ...path, units: [], progress: { completed_lessons: 0, total_lessons: 0, percentage: 0 }, next_action: null });
-    render(<CoursePathView courseId={7} />);
+    render(<CoursePathView courseId={7} />, { wrapper: ToastProvider });
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Path unavailable");
     fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
@@ -141,7 +142,7 @@ describe("learner course path", () => {
       enrollment: { id: 19, status: "active" },
       progress: { completed_lessons: 0, total_lessons: 3, percentage: 0 },
     });
-    render(<CoursePathView courseId={7} />);
+    render(<CoursePathView courseId={7} />, { wrapper: ToastProvider });
 
     expect(await screen.findByRole("heading", { name: "Hiện chưa có bài học khả dụng" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Chưa có bài khả dụng" })).toBeDisabled();
@@ -157,7 +158,7 @@ describe("learner course path", () => {
       },
       meta: { source: "neo4j" },
     });
-    render(<CoursePathView courseId={7} />);
+    render(<CoursePathView courseId={7} />, { wrapper: ToastProvider });
 
     const current = await screen.findByRole("article", { name: "Coffee shop" });
     expect(graphSpy).not.toHaveBeenCalled();

@@ -5,7 +5,7 @@ import { PersistentAppBackground } from "@/components/layout/persistent-app-back
 import { ToastProvider } from "@/components/ui/toast";
 
 export const metadata: Metadata = {
-  title: "FSRSpring Vocabulary",
+  title: "Linguist",
   description: "Smart vocabulary learning with FSRS scheduling"
 };
 

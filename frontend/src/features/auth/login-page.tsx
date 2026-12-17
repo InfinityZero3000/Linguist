@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ApiError, auth } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AuthMessage } from "./auth-shell";
+import { useToast, useToastState } from "@/components/ui/toast";
 import { AuthLayout } from "./auth-layout";
 import { SocialAuthButtons } from "./social-auth-buttons";
 
@@ -28,11 +28,14 @@ export function LoginPage() {
   const params = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [, setError] = useToastState("error");
+  const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
   const verified = params.get("verified") === "1";
   const oauthError = params.get("oauth_error") ?? params.get("error");
   const providerError = oauthError ? (OAUTH_ERROR_MESSAGES[oauthError] ?? "") : "";
+  useEffect(() => { if (providerError) toast(providerError, "error"); }, [providerError, toast]);
+  useEffect(() => { if (verified) toast("Email đã được xác minh. Bạn có thể đăng nhập.", "success"); }, [verified, toast]);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -64,7 +67,6 @@ export function LoginPage() {
 
   return (
     <AuthLayout title="Đăng nhập Linguist" description="Tiếp tục hành trình học tiếng Anh của bạn.">
-          <AuthMessage error={error || providerError} success={verified ? "Email đã được xác minh. Bạn có thể đăng nhập." : ""} />
           <form onSubmit={submit} className="space-y-4">
             <div>
               <label htmlFor="email" className="mb-2 block text-sm font-bold">Email</label>

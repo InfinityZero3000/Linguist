@@ -4,5 +4,6 @@ flowchart LR
     APP --> SESSION["Session\nSTRING: payload phiên đăng nhập"]
     APP --> CACHE["Cache / lock\nKey theo Laravel và cấu hình"]
     APP --> QUEUE["Queue\nLIST: job chờ\nZSET: delayed / reserved"]
+    APP --> NOTIF["notifications:stream:{space}:{user_id}\nLIST + Pub/Sub cho SSE"]
     WORKER["Queue worker"] --> QUEUE
     LB -.->|"Tra tên bằng member ID"| USER["MongoDB users._id"]

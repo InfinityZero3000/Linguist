@@ -44,7 +44,7 @@ class VocabularySearchController extends Controller
         );
 
         return ApiResponse::success($result['hits'], meta: [
-            'total' => $result['total'], 'page' => $request->integer('page', 1), 'limit' => $limit, 'source' => $result['source'],
+            'total' => $result['total'], 'page' => $request->integer('page', 1), 'limit' => $limit,
         ]);
     }
 

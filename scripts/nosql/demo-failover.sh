@@ -16,7 +16,7 @@ DC="docker compose -f compose.yaml -f compose.ha.yaml"
 BASE_URL="${BASE_URL:-http://localhost:8080}"
 
 echo "=== [1/5] Khởi động cụm HA (MongoDB 3 node + app + nginx) ==="
-$DC up -d mongo mongo2 mongo3 redis elasticsearch neo4j app nginx
+$DC up -d mongo mongo2 mongo3 redis neo4j cassandra app nginx
 
 echo "=== [2/5] Chờ 3 node MongoDB sẵn sàng & cấu hình Replica Set rs0 ==="
 for svc in mongo mongo2 mongo3; do

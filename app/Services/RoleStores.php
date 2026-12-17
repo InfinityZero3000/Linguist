@@ -36,7 +36,6 @@ class RoleStores
     {
         foreach (DB::table('role_erasures')->get() as $job) {
             app(TeacherGraph::class)->forget($job->user_id);
-            app(AdminStore::class)->forget($job->user_id);
             DB::table('role_erasures')->where('id', $job->id)->delete();
         }
     }

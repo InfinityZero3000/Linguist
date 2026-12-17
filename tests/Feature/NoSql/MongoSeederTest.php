@@ -20,6 +20,7 @@ class MongoSeederTest extends TestCase
         $this->seed(MongoSeeder::class);
 
         $this->assertSame(5000, LearningEvent::count());
+        $this->assertSame(0, LearningEvent::whereNotNull('learning_session_id')->count());
         $this->assertGreaterThan(0, LearningAssistanceResult::count());
         $this->assertSame(300, OperationsAudit::count());
         $this->assertSame(150, MediaListeningSession::count());

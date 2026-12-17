@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/lib/api";
 import { VocabularyPage } from "./vocabulary-page";
+import { ToastProvider } from "@/components/ui/toast";
 
 const replace = vi.fn();
 let currentSearchParams = new URLSearchParams();
@@ -32,23 +33,22 @@ describe("VocabularyPage NoSQL search & suggest", () => {
     vi.spyOn(api, "catalogTopics").mockResolvedValue([{ id: 2, name: "Food" }]);
   });
 
-  it("uses Elasticsearch fuzzy search endpoint when a search query is active", async () => {
-    currentSearchParams = new URLSearchParams("search=aple");
+  it("uses the search endpoint when a search query is active", async () => {
+    currentSearchParams = new URLSearchParams("search=appl");
     const searchSpy = vi.spyOn(api, "vocabularySearch").mockResolvedValue({
-      data: [{ ...sampleWord, score: 2.4 }],
-      meta: { total: 1, page: 1, limit: 24, source: "elasticsearch" },
+      data: [sampleWord],
+      meta: { total: 1, page: 1, limit: 24 },
     });
     const listSpy = vi.spyOn(api, "vocabulary");
 
-    render(<VocabularyPage />);
+    render(<VocabularyPage />, { wrapper: ToastProvider });
 
-    expect(await screen.findByText("Elasticsearch · Tìm kiếm mờ")).toBeInTheDocument();
-    expect(screen.getByText("apple")).toBeInTheDocument();
-    expect(searchSpy).toHaveBeenCalledWith({ q: "aple", page: 1, limit: 24, topicId: undefined });
+    expect(await screen.findByText("apple")).toBeInTheDocument();
+    expect(searchSpy).toHaveBeenCalledWith({ q: "appl", page: 1, limit: 24, topicId: undefined });
     expect(listSpy).not.toHaveBeenCalled();
   });
 
-  it("shows edge-ngram autocomplete suggestions when typing", async () => {
+  it("shows autocomplete suggestions when typing", async () => {
     vi.spyOn(api, "vocabulary").mockResolvedValue({
       data: [sampleWord],
       meta: { current_page: 1, last_page: 1, per_page: 24, total: 1 },
@@ -58,7 +58,7 @@ describe("VocabularyPage NoSQL search & suggest", () => {
       { id: 2, word: "application", meaning: "ứng dụng" },
     ]);
 
-    render(<VocabularyPage />);
+    render(<VocabularyPage />, { wrapper: ToastProvider });
     const input = await screen.findByPlaceholderText("Tìm theo từ tiếng Anh hoặc nghĩa");
 
     fireEvent.focus(input);

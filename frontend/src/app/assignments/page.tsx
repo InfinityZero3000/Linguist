@@ -6,12 +6,13 @@ import { IconCalendarDue, IconChecklist, IconPlayerPlay, IconRefresh } from "@ta
 import { api, type LearnerAssignment } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useToastState } from "@/components/ui/toast";
 
 export default function AssignmentsPage() {
   const router = useRouter();
   const [items, setItems] = useState<LearnerAssignment[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useToastState("warning");
   const [starting, setStarting] = useState<number>();
 
   async function load() {
@@ -51,7 +52,6 @@ export default function AssignmentsPage() {
       <div><p className="font-bold uppercase tracking-[.14em] text-primary">Teacher-guided</p><h2 className="mt-2 font-display text-4xl font-bold text-balance">Assignments</h2><p className="mt-2 max-w-2xl text-muted-foreground">Bài luyện được giao riêng dựa trên bằng chứng học tập của bạn.</p></div>
       <div className="rounded-2xl bg-card px-6 py-4 text-center shadow-sm"><p className="text-3xl font-bold tabular-nums text-primary">{active.length}</p><p className="text-xs font-bold uppercase text-muted-foreground">đang chờ</p></div>
     </header>
-    {message && <p role="alert" className="rounded-xl border-2 border-amber-200 bg-amber-50 p-4 text-amber-900">{message}</p>}
     <section aria-labelledby="active-assignments"><h3 id="active-assignments" className="mb-3 font-display text-2xl font-bold">Cần hoàn thành</h3>
       <div className="grid gap-4 md:grid-cols-2">
         {active.map((item) => <AssignmentCard key={item.id} item={item} action={<Button onClick={() => start(item.id)} disabled={starting === item.id}><IconPlayerPlay className="h-5 w-5" />{starting === item.id ? "Đang mở…" : item.status === "in_progress" ? "Tiếp tục" : "Bắt đầu"}</Button>} />)}

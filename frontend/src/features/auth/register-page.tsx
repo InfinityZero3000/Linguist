@@ -6,7 +6,8 @@ import { useState } from "react";
 import { auth } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AuthMessage, AuthShell } from "./auth-shell";
+import { useToastState } from "@/components/ui/toast";
+import { AuthShell } from "./auth-shell";
 import { messageFor } from "./form-support";
 import { SocialAuthButtons } from "./social-auth-buttons";
 
@@ -16,8 +17,8 @@ export function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [, setError] = useToastState("error");
+  const [, setSuccess] = useToastState("success");
   const [submitting, setSubmitting] = useState(false);
 
   async function submit(event: React.FormEvent) {
@@ -32,7 +33,6 @@ export function RegisterPage() {
   }
 
   return <AuthShell title="Tạo tài khoản" description="Bắt đầu lộ trình học tiếng Anh của bạn.">
-    <AuthMessage error={error} success={success} />
     <form onSubmit={submit} className="space-y-4">
       <label className="block text-sm font-bold">Tên<Input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} required /></label>
       <label className="block text-sm font-bold">Email<Input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>

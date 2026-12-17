@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, api, type FsrsCard } from "@/lib/api";
 import ReviewPage from "./page";
+import { ToastProvider } from "@/components/ui/toast";
 
 const card: FsrsCard = {
   type: "fsrs_card",
@@ -38,7 +39,7 @@ describe("ReviewPage", () => {
   it("loads preview after reveal and renders four precise intervals", async () => {
     let resolvePreview!: (value: typeof preview) => void;
     vi.spyOn(api, "fsrsPreview").mockReturnValue(new Promise((resolve) => { resolvePreview = resolve; }));
-    render(<ReviewPage />);
+    render(<ReviewPage />, { wrapper: ToastProvider });
 
     fireEvent.click(await screen.findByRole("button", { name: /resilient/ }));
     expect(screen.getAllByText("Đang tính…")).toHaveLength(4);
@@ -52,7 +53,7 @@ describe("ReviewPage", () => {
   });
 
   it("supports Space to reveal and keys 1–4 to rate", async () => {
-    render(<ReviewPage />);
+    render(<ReviewPage />, { wrapper: ToastProvider });
 
     await screen.findByText("resilient");
     fireEvent.keyDown(window, { code: "Space" });
@@ -64,7 +65,7 @@ describe("ReviewPage", () => {
   });
 
   it("does not capture shortcuts from interactive controls", async () => {
-    render(<><button type="button">Mở menu</button><ReviewPage /></>);
+    render(<><button type="button">Mở menu</button><ReviewPage /></>, { wrapper: ToastProvider });
 
     await screen.findByText("resilient");
     const menu = screen.getByRole("button", { name: "Mở menu" });
@@ -80,7 +81,7 @@ describe("ReviewPage", () => {
 
   it("keeps rating enabled when preview fails", async () => {
     vi.spyOn(api, "fsrsPreview").mockRejectedValue(new Error("Preview unavailable"));
-    render(<ReviewPage />);
+    render(<ReviewPage />, { wrapper: ToastProvider });
 
     fireEvent.click(await screen.findByRole("button", { name: /resilient/ }));
     expect(await screen.findByText("Chưa có dự đoán")).toBeInTheDocument();
@@ -96,7 +97,7 @@ describe("ReviewPage", () => {
       .mockResolvedValueOnce({ data: [card], meta: { total: 1 } })
       .mockResolvedValueOnce({ data: [fresh], meta: { total: 1 } });
     vi.spyOn(api, "fsrsReview").mockRejectedValue(new ApiError(409, "Review state changed"));
-    render(<ReviewPage />);
+    render(<ReviewPage />, { wrapper: ToastProvider });
 
     fireEvent.click(await screen.findByRole("button", { name: /resilient/ }));
     fireEvent.click(await screen.findByRole("button", { name: /Tốt/ }));

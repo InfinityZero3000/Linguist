@@ -5,3 +5,7 @@ flowchart LR
     L -->|REQUIRES| PRE["Lesson tiên quyết\ncùng label Lesson"]
     L -->|TEACHES| V["Vocabulary\nid: unique\nword\nmeaning"]
     V -->|IN_TOPIC| T["Topic\nid: unique\nname"]
+    TE["Teacher\nspace, id"] -->|SUPERVISES| LE["Learner\nspace, id"]
+    TE -->|ASSIGNED| LE
+    TE -->|WROTE| NOTE["InterventionNote\nspace, id, payload"]
+    NOTE -->|ABOUT| LE

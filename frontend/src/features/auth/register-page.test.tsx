@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RegisterPage } from "./register-page";
 import { ApiError, auth } from "@/lib/api";
+import { ToastProvider } from "@/components/ui/toast";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -33,7 +34,7 @@ describe("RegisterPage", () => {
 
   it("registers and carries email to verification", async () => {
     vi.mocked(auth.register).mockResolvedValue({ message: "ok" } as never);
-    render(<RegisterPage />);
+    render(<RegisterPage />, { wrapper: ToastProvider });
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Tạo tài khoản" }));
     await waitFor(() =>
@@ -43,7 +44,7 @@ describe("RegisterPage", () => {
   });
 
   it("rejects mismatched confirmation without a request", () => {
-    render(<RegisterPage />);
+    render(<RegisterPage />, { wrapper: ToastProvider });
     fill();
     fireEvent.change(screen.getByLabelText("Xác nhận mật khẩu"), { target: { value: "different" } });
     fireEvent.click(screen.getByRole("button", { name: "Tạo tài khoản" }));
@@ -55,7 +56,7 @@ describe("RegisterPage", () => {
     vi.mocked(auth.register).mockImplementation(async () => {
       throw new ApiError(422, "Invalid", { email: ["Already registered"] });
     });
-    render(<RegisterPage />);
+    render(<RegisterPage />, { wrapper: ToastProvider });
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Tạo tài khoản" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Already registered");
@@ -67,7 +68,7 @@ describe("RegisterPage", () => {
     vi.mocked(auth.register).mockImplementation(async () => {
       throw new Error("offline");
     });
-    render(<RegisterPage />);
+    render(<RegisterPage />, { wrapper: ToastProvider });
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Tạo tài khoản" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Không thể tạo");

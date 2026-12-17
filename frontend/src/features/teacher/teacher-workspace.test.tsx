@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api, type CourseCard, type SupervisionAlert, type TeacherAssignment, type TeacherLearner } from "@/lib/api";
 import { TeacherWorkspace } from "./teacher-workspace";
+import { ToastProvider } from "@/components/ui/toast";
 
 let mockSearchParams = new URLSearchParams();
 
@@ -102,7 +103,7 @@ describe("TeacherWorkspace", () => {
   });
 
   it("1. insight load: renders teacher workspace and loads learner evidence on inspection", async () => {
-    render(<TeacherWorkspace />);
+    render(<TeacherWorkspace />, { wrapper: ToastProvider });
 
     await waitFor(() => {
       expect(screen.getByText("Teacher workspace")).toBeInTheDocument();
@@ -123,7 +124,7 @@ describe("TeacherWorkspace", () => {
   });
 
   it("2. invalid assignment: shows error message on invalid submission attempt", async () => {
-    render(<TeacherWorkspace />);
+    render(<TeacherWorkspace />, { wrapper: ToastProvider });
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Learner One/i })).toBeInTheDocument();
@@ -150,7 +151,7 @@ describe("TeacherWorkspace", () => {
   });
 
   it("3. completed outcome: renders completed assignments and filters by assignment_status", async () => {
-    render(<TeacherWorkspace />);
+    render(<TeacherWorkspace />, { wrapper: ToastProvider });
 
     await waitFor(() => {
       expect(screen.getByText("Basic Grammar")).toBeInTheDocument();
@@ -177,7 +178,7 @@ describe("TeacherWorkspace", () => {
       state: "resolved",
     });
 
-    render(<TeacherWorkspace />);
+    render(<TeacherWorkspace />, { wrapper: ToastProvider });
 
     await waitFor(() => {
       expect(screen.getByText(/inactivity warning/i)).toBeInTheDocument();

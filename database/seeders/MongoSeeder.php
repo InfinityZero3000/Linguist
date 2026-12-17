@@ -25,8 +25,8 @@ use Illuminate\Support\Str;
 use MongoDB\BSON\UTCDateTime;
 
 /**
- * Dữ liệu mẫu cho hệ thống đa mô hình NoSQL (MongoDB + Redis + Neo4j + Elasticsearch):
- * - Catalog đầy đủ cho Neo4j & Elasticsearch: Categories, Courses, Units, Lessons, Prerequisites (chuỗi 2 bậc),
+ * Dữ liệu mẫu cho hệ thống đa mô hình NoSQL (MongoDB + Redis + Neo4j + Cassandra):
+ * - Catalog đầy đủ cho Neo4j: Categories, Courses, Units, Lessons, Prerequisites (chuỗi 2 bậc),
  *   16 Vocabularies đa chủ đề (kèm tags, translation, pronunciation, definition), VocabularyDecks.
  * - ~5.000 learning_events trong 60 ngày + learning_assistance_results (cho $lookup N7),
  *   300 operations_audits, 200 audit_logs, 150 media_listening_sessions.
@@ -81,7 +81,8 @@ class MongoSeeder extends Seeder
                 }
                 $rows[] = [
                     'user_id' => $userId,
-                    'learning_session_id' => random_int(1, 300),
+                    // Không gắn phiên: id ngẫu nhiên sẽ dính vào phiên thật tạo sau (id tăng dần).
+                    'learning_session_id' => null,
                     'event_type' => $type,
                     'request_id' => (string) Str::uuid(),
                     'is_correct' => $isCorrect,
@@ -168,7 +169,7 @@ class MongoSeeder extends Seeder
 
     /**
      * Bổ sung Units, Lessons có chuỗi tiên quyết 2 bậc và 16 từ vựng đa chủ đề cho khóa "tieng-anh-giao-tiep"
-     * để Neo4j (`nosql:sync-graph`) và Elasticsearch (`nosql:index-search`) có đầy đủ node/cạnh/document khi demo.
+     * để Neo4j (`nosql:sync-graph`) có đầy đủ node/cạnh khi demo.
      */
     private function seedRichCatalogForGraphAndSearch(): void
     {
@@ -275,7 +276,7 @@ class MongoSeeder extends Seeder
 
         $deck = VocabularyDeck::updateOrCreate(
             ['slug' => 'essential-english-demo'],
-            ['name' => 'Bộ từ vựng Tiếng Anh Thiết yếu (NoSQL Demo)', 'description' => '16 từ vựng mẫu đa chủ đề dùng cho tìm kiếm Elasticsearch và đồ thị Neo4j.', 'is_public' => true],
+            ['name' => 'Bộ từ vựng Tiếng Anh Thiết yếu (NoSQL Demo)', 'description' => '16 từ vựng mẫu đa chủ đề dùng cho tìm kiếm và đồ thị Neo4j.', 'is_public' => true],
         );
         $deck->vocabularies()->sync($deckSync);
     }

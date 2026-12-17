@@ -9,10 +9,8 @@ flowchart TB
     A[Quản trị viên] --> API
     API --> M[(MongoDB / học tập và giao dịch chung)]
     API --> N[(Neo4j / giám sát và ghi chú)]
-    API --> E[(Elasticsearch / quản trị và tìm kiếm)]
     API --> R[(Redis / cache dùng chung)]
     M -. phân công, bài tập, học liệu .-> N
-    M -. nhật ký, từ vựng .-> E
 ```
 
 ## MongoDB và các tham chiếu chính
@@ -88,17 +86,6 @@ OPTIONAL MATCH (t)-[:WROTE]->(n:InterventionNote)-[:ABOUT]->(l)
 RETURN t.id, l.id, count(n) AS notes
 ```
 
-## Elasticsearch cho quản trị
-
-| Index mặc định | Khóa và chức năng |
-|---|---|
-| english_learning_admin_preferences | user_id lưu tùy chọn notifications và ui |
-| english_learning_admin_reads | user_id-alert_id ghi thời điểm đọc, tra bằng _mget |
-| english_learning_admin_audits | operations-ID hoặc legacy-ID, lọc action và occurred_at, thống kê 10 thao tác phổ biến |
-| vocabularies | Bản sao từ vựng, tìm gần đúng và gợi ý khi nhập |
-
-GET /api/v1/admin/operations trả về audit_summary. GET /api/v1/admin/operations/audit-events dùng Elasticsearch để lọc và phân trang rồi lấy thông tin người thao tác từ MongoDB. Khi tổng số nhật ký chưa khớp, tìm theo nội dung chi tiết, vượt giới hạn 10.000 hoặc lỗi chỉ mục, API dùng MongoDB. Xem meta.source để kiểm chứng. Tùy chọn và xác nhận đã đọc là dữ liệu gốc. Khi kho gốc lỗi, thao tác liên quan trả 503 để tránh ghi hai nơi.
-
 ## Redis cho cả ba vai trò
 
 | Phạm vi khóa, sau tiền tố Laravel | Thời gian |
@@ -111,17 +98,16 @@ DB 1 lưu cache. Header X-Cache cho biết MISS, HIT hoặc BYPASS. Chỉ lưu p
 
 ## Cài đặt và kiểm tra
 
-Chạy trong thư mục repo với Compose và .env đã cấu hình. Đặt NOSQL_ROLE_STORES=true, CACHE_STORE=redis, REDIS_CACHE_DB=1. MONGODB_DATABASE đặt tên cho không gian đồ thị và tiền tố index quản trị. Dùng chữ thường, số, gạch dưới hoặc gạch ngang. Các host nội bộ là mongo:27017 (rs0), neo4j:7687 (Bolt), elasticsearch:9200 (HTTP), redis:6379. Bản cài trên máy này xuất cổng MongoDB 27217 và Elasticsearch 19200.
+Chạy trong thư mục repo với Compose và .env đã cấu hình. Đặt NOSQL_ROLE_STORES=true, CACHE_STORE=redis, REDIS_CACHE_DB=1. MONGODB_DATABASE đặt tên cho không gian đồ thị. Dùng chữ thường, số, gạch dưới hoặc gạch ngang. Các host nội bộ là mongo:27017 (rs0), neo4j:7687 (Bolt), redis:6379.
 
 ```bash
 docker compose exec app php artisan migrate
 docker compose exec app php artisan nosql:sync-roles --import-legacy
 docker compose exec app php artisan nosql:sync-graph
-docker compose exec app php artisan nosql:index-search
 docker compose exec app php artisan nosql:status
 docker compose exec -e MONGODB_URI=mongodb://mongo:27017/?replicaSet=rs0 -e REDIS_DB=13 -e REDIS_CACHE_DB=14 -e ROLE_STORES_LIVE=1 app php vendor/bin/phpunit --filter RoleStoresTest
 ```
 
-Khi chuyển từ bản cũ, tạm dừng ghi trong lúc nhập. --import-legacy sao chép dữ liệu cũ theo ID và giữ bản nguồn. Scheduler Compose chạy nosql:sync-roles mỗi 15 phút, dựng lại SUPERVISES, ASSIGNED và cập nhật chỉ mục nhật ký. Lệnh cũng xử lý role_erasures sau xóa hoặc ẩn danh tài khoản. Chạy thủ công nếu cần cập nhật ngay. Trên dữ liệu mẫu, chạy RoleDemoSeeder sau TestUserSeeder và MongoSeeder để tạo ví dụ. Môi trường test thường dùng chế độ tương thích MongoDB, RoleStoresTest bật kho thật ở phần tích hợp.
+Khi chuyển từ bản cũ, tạm dừng ghi trong lúc nhập. --import-legacy sao chép ghi chú cũ theo ID và giữ bản nguồn. Scheduler Compose chạy nosql:sync-roles mỗi 15 phút, dựng lại SUPERVISES và ASSIGNED. Lệnh cũng xử lý role_erasures sau xóa hoặc ẩn danh tài khoản. Chạy thủ công nếu cần cập nhật ngay. Trên dữ liệu mẫu, chạy RoleDemoSeeder sau TestUserSeeder và MongoSeeder để tạo ví dụ. Môi trường test thường dùng chế độ tương thích MongoDB, RoleStoresTest bật kho thật ở phần tích hợp.
 
-Sao lưu đồng bộ MongoDB, Neo4j và hai index preferences, reads của Elasticsearch trước khi chuyển máy. Script backup.sh hiện chưa tạo snapshot Elasticsearch. Không xóa volume khi đang giữ dữ liệu đồ án. Tắt NOSQL_ROLE_STORES sau chuyển đổi sẽ chỉ thấy dữ liệu cũ trong MongoDB.
+Sao lưu đồng bộ MongoDB và Neo4j trước khi chuyển máy. Không xóa volume khi đang giữ dữ liệu đồ án. Tắt NOSQL_ROLE_STORES sau chuyển đổi sẽ chỉ thấy ghi chú cũ trong MongoDB.
